@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Báo cáo Thị phần R (CellphoneS) vs Y (MWG) — GIA DỤNG</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --r:#e53935;--r-light:#ffcdd2;--r-dark:#b71c1c;
+  --y:#1565c0;--y-light:#bbdefb;--y-dark:#0d47a1;
+  --bg:#f0f4f8;--card:#fff;--border:#e2e8f0;
+  --text:#1a202c;--text2:#4a5568;--text3:#718096;
+  --accent:#6366f1;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+/* Header */
+.header{background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);color:#fff;padding:28px 32px 20px}
+.header h1{font-size:22px;font-weight:700;letter-spacing:.3px}
+.header .sub{color:#a0aec0;font-size:13px;margin-top:6px}
+.header .meta{display:flex;gap:20px;margin-top:14px;flex-wrap:wrap}
+.header .meta span{background:rgba(255,255,255,.1);border-radius:20px;padding:4px 14px;font-size:12px;color:#e2e8f0}
+/* Layout */
+.container{max-width:1400px;margin:0 auto;padding:20px 16px}
+/* Filter panel */
+.filter-panel{background:var(--card);border-radius:12px;border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
+.filter-header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;cursor:pointer;user-select:none;border-bottom:1px solid var(--border)}
+.filter-header h3{font-size:14px;font-weight:600;color:var(--text)}
+.filter-body{padding:16px 20px;display:flex;flex-wrap:wrap;gap:20px}
+.filter-group{display:flex;flex-direction:column;gap:8px;min-width:160px}
+.filter-group label.title{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.5px}
+.filter-group .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 12px;border-radius:20px;border:1.5px solid var(--border);background:#fff;cursor:pointer;font-size:12px;color:var(--text2);transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.chip.all.active{background:#4a5568;border-color:#4a5568}
+.btn-clear{font-size:12px;color:#e53e3e;cursor:pointer;text-decoration:underline;background:none;border:none;padding:0}
+/* KPI cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
+.kpi-card{background:var(--card);border-radius:12px;border:1px solid var(--border);padding:18px 20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.kpi-card.r::before{background:var(--r)}
+.kpi-card.y::before{background:var(--y)}
+.kpi-card.total::before{background:var(--accent)}
+.kpi-card .label{font-size:12px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.kpi-card .value{font-size:24px;font-weight:700;margin:6px 0 4px;color:var(--text)}
+.kpi-card .share{font-size:13px;color:var(--text2)}
+.kpi-card.r .value{color:var(--r)}
+.kpi-card.y .value{color:var(--y)}
+/* Sections */
+.section{background:var(--card);border-radius:12px;border:1px solid var(--border);margin-bottom:20px;overflow:hidden}
+.section-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.section-header h2{font-size:15px;font-weight:700;color:var(--text)}
+.section-body{padding:20px}
+/* Chart wrapper */
+.chart-wrap{position:relative;width:100%}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:768px){.chart-row{grid-template-columns:1fr}}
+/* Table */
+.tbl-wrap{overflow-x:auto;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f7fafc;color:var(--text2);font-weight:600;padding:10px 12px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:#f7fafc}
+.bar-cell{display:flex;align-items:center;gap:8px}
+.bar-bg{flex:1;height:8px;background:#f0f0f0;border-radius:4px;overflow:hidden;min-width:60px}
+.bar-fill{height:100%;border-radius:4px;transition:width .3s}
+.bar-fill.r{background:var(--r)}
+.bar-fill.y{background:var(--y)}
+.num{font-family:'Courier New',monospace;font-size:12px;color:var(--text2);white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.tag.r{background:var(--r-light);color:var(--r-dark)}
+.tag.y{background:var(--y-light);color:var(--y-dark)}
+/* TOC */
+.toc{background:var(--card);border-radius:12px;border:1px solid var(--border);margin-bottom:20px;padding:16px 20px}
+.toc h3{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase}
+.toc-list{display:flex;flex-wrap:wrap;gap:8px}
+.toc-list a{padding:5px 14px;border-radius:20px;border:1px solid var(--border);font-size:12px;color:var(--text2);text-decoration:none;transition:all .15s}
+.toc-list a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+/* Legend */
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2)}
+.legend-dot{width:12px;height:12px;border-radius:3px}
+/* Sticky nav */
+.sticky-info{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);padding:8px 20px;font-size:12px;color:var(--text3);display:flex;gap:16px;align-items:center}
+.note{font-size:12px;color:var(--text3);background:#f7fafc;border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 6px 6px 0;margin-top:8px}
+.section-sub{font-size:13px;font-weight:600;color:var(--text2);margin:16px 0 10px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>📊 Báo cáo Thị phần: R (CellphoneS) vs Y (MWG)</h1>
+  <div class="sub">Ngành hàng: GIA DỤNG — Phân tích đa chiều với bộ lọc động</div>
+  <div class="meta">
+    <span id="meta-thoigian">⏱ Thời gian: —</span>
+    <span id="meta-nganh">🗂 Ngành: —</span>
+    <span id="meta-capnhat">🔄 Cập nhật: —</span>
+  </div>
+</div>
+
+<div class="sticky-info">
+  <span id="sticky-filter">🔍 Chưa áp dụng bộ lọc</span>
+  <span>|</span>
+  <span id="sticky-total">Tổng R+Y: —</span>
+</div>
+
+<div class="container">
+
+<!-- TOC -->
+<div class="toc">
+  <h3>Mục lục</h3>
+  <div class="toc-list">
+    <a href="#tongquan">1. Tổng quan & KPI</a>
+    <a href="#nhanhhang">2. Theo Model sản phẩm</a>
+    <a href="#thoigian">3. Theo Thời gian</a>
+    <a href="#thuonghieu">4. Theo Thương hiệu</a>
+    <a href="#sanpham">5. Top Sản phẩm</a>
+    <a href="#diali">6. Theo Vùng / Tỉnh thành</a>
+    <a href="#shop">7. Top Shop (MWG)</a>
+    <a href="#kenh">8. Kênh xuất (CellphoneS)</a>
+  </div>
+</div>
+
+<!-- Filter panel -->
+<div class="filter-panel">
+  <div class="filter-header" onclick="toggleFilter()">
+    <h3>🔍 Bộ lọc <span id="filter-count" style="color:var(--accent)"></span></h3>
+    <span id="filter-toggle">▲ Thu gọn</span>
+  </div>
+  <div class="filter-body" id="filter-body">
+    <div class="filter-group">
+      <label class="title">Tháng</label>
+      <div class="chips" id="f-month"></div>
+    </div>
+    <div class="filter-group">
+      <label class="title">Model sản phẩm</label>
+      <div class="chips" id="f-model"></div>
+    </div>
+    <div class="filter-group">
+      <label class="title">Miền</label>
+      <div class="chips" id="f-mien"></div>
+    </div>
+    <div style="display:flex;align-items:flex-end">
+      <button class="btn-clear" onclick="clearFilters()">↻ Xoá tất cả filter</button>
+    </div>
+  </div>
+</div>
+
+<!-- KPI -->
+<div id="tongquan">
+<div class="kpi-grid" id="kpi-grid">
+  <div class="kpi-card r">
+    <div class="label">Doanh số CellphoneS (R)</div>
+    <div class="value" id="kpi-r">—</div>
+    <div class="share" id="kpi-r-share">Thị phần: —</div>
+  </div>
+  <div class="kpi-card y">
+    <div class="label">Doanh số MWG (Y)</div>
+    <div class="value" id="kpi-y">—</div>
+    <div class="share" id="kpi-y-share">Thị phần: —</div>
+  </div>
+  <div class="kpi-card total">
+    <div class="label">Tổng quy mô (R+Y)</div>
+    <div class="value" id="kpi-total">—</div>
+    <div class="share" id="kpi-gap">Khoảng cách Y-R: —</div>
+  </div>
+</div>
+
+<!-- Market share chart -->
+<div class="section">
+  <div class="section-header"><h2>📈 Thị phần tổng quan</h2></div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div>
+        <div class="chart-wrap" style="max-height:260px">
+          <canvas id="chart-donut"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="note" id="note-tongquan">—</div>
+        <div style="margin-top:16px">
+          <div class="section-sub">Thị phần theo Model sản phẩm</div>
+          <div class="chart-wrap" style="max-height:220px">
+            <canvas id="chart-model-share"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- By Model -->
+<div class="section" id="nhanhhang">
+  <div class="section-header"><h2>🗂 Phân tích theo Model sản phẩm</h2></div>
+  <div class="section-body">
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--r)"></div>CellphoneS (R)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--y)"></div>MWG (Y)</div>
+    </div>
+    <div class="chart-wrap" style="max-height:320px">
+      <canvas id="chart-model-bar"></canvas>
+    </div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <table id="tbl-model"></table>
+    </div>
+  </div>
+</div>
+
+<!-- By Time -->
+<div class="section" id="thoigian">
+  <div class="section-header"><h2>📅 Phân tích theo Thời gian</h2></div>
+  <div class="section-body">
+    <div class="section-sub">Theo Tháng</div>
+    <div class="chart-wrap" style="max-height:240px">
+      <canvas id="chart-month"></canvas>
+    </div>
+    <div class="section-sub" style="margin-top:20px">Theo Tuần</div>
+    <div class="chart-wrap" style="max-height:240px">
+      <canvas id="chart-week"></canvas>
+    </div>
+    <div class="section-sub" style="margin-top:20px">Theo Ngày</div>
+    <div class="chart-wrap" style="max-height:240px">
+      <canvas id="chart-day"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- By Brand -->
+<div class="section" id="thuonghieu">
+  <div class="section-header"><h2>🏷️ Phân tích theo Thương hiệu</h2></div>
+  <div class="section-body">
+    <div class="chart-wrap" style="max-height:400px">
+      <canvas id="chart-brand"></canvas>
+    </div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <table id="tbl-brand"></table>
+    </div>
+  </div>
+</div>
+
+<!-- Top SP -->
+<div class="section" id="sanpham">
+  <div class="section-header"><h2>🏆 Top Sản phẩm</h2></div>
+  <div class="section-body">
+    <div class="note">Top sản phẩm theo tổng doanh số R+Y trong phạm vi đang lọc.</div>
+    <div class="tbl-wrap" style="margin-top:12px">
+      <table id="tbl-sp"></table>
+    </div>
+  </div>
+</div>
+
+<!-- By Region -->
+<div class="section" id="diali">
+  <div class="section-header"><h2>🗺️ Phân tích theo Vùng / Tỉnh thành</h2></div>
+  <div class="section-body">
+    <div class="chart-row">
+      <div>
+        <div class="section-sub">Theo Miền</div>
+        <div class="chart-wrap" style="max-height:260px">
+          <canvas id="chart-mien"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="section-sub">Thị phần theo Miền</div>
+        <div class="chart-wrap" style="max-height:260px">
+          <canvas id="chart-mien-share"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="section-sub" style="margin-top:20px">Top 20 Tỉnh thành</div>
+    <div class="chart-wrap" style="max-height:420px">
+      <canvas id="chart-tinh"></canvas>
+    </div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <table id="tbl-tinh"></table>
+    </div>
+  </div>
+</div>
+
+<!-- Top Shop -->
+<div class="section" id="shop">
+  <div class="section-header"><h2>🏪 Top Shop (MWG)</h2></div>
+  <div class="section-body">
+    <div class="note">Top 30 cửa hàng MWG theo doanh số.</div>
+    <div class="tbl-wrap" style="margin-top:12px">
+      <table id="tbl-shop"></table>
+    </div>
+  </div>
+</div>
+
+<!-- By Kenh -->
+<div class="section" id="kenh">
+  <div class="section-header"><h2>📦 Kênh xuất bán — CellphoneS</h2></div>
+  <div class="section-body">
+    <div class="note">Dữ liệu hình thức xuất chỉ có cho CellphoneS (R). MWG (Y) không phân loại theo trường này trong file xuất.</div>
+    <div class="chart-wrap" style="max-height:280px;margin-top:12px">
+      <canvas id="chart-kenh"></canvas>
+    </div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <table id="tbl-kenh"></table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+// ===== DATA =====
+const RAW = {"meta": {"total_r": 14187549001, "total_y": 229217095272, "total": 243404644273, "nganh_hang": "GIA DỤNG", "thoi_gian": "2025-04 đến 2025-05", "cap_nhat": "2026-05-27"}, "months": ["2025-04", "2025-05"], "weeks": ["2025-13", "2025-14", "2025-15", "2025-16", "2025-17", "2025-18", "2025-19"], "models": ["MÁY HÚT BỤI CẦM TAY", "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "MÁY HÚT BỤI ĐỆM GIƯỜNG", "MÁY LỌC KHÔNG KHÍ", "QUẠT", "ROBOT HÚT BỤI + LAU NHÀ"], "miens": ["Miền Bắc", "Miền Nam"], "tinhs": ["AN GIANG", "BÀ RỊA - VŨNG TÀU", "BÌNH DƯƠNG", "BÌNH PHƯỚC", "BÌNH THUẬN", "BÌNH ĐỊNH", "BẠC LIÊU", "BẮC GIANG", "BẮC KẠN", "BẮC NINH", "BẾN TRE", "CAO BẰNG", "CÀ MAU", "CẦN THƠ", "GIA LAI", "HÀ GIANG", "HÀ NAM", "HÀ NỘI", "HÀ TĨNH", "HÒA BÌNH", "HƯNG YÊN", "HẢI DƯƠNG", "HẢI PHÒNG", "HẬU GIANG", "HỒ CHÍ MINH", "KHÁNH HÒA", "KIÊN GIANG", "KON TUM", "LAI CHÂU", "LONG AN", "LÀO CAI", "LÂM ĐỒNG", "LẠNG SƠN", "NAM ĐỊNH", "NGHỆ AN", "NINH BÌNH", "NINH THUẬN", "PHÚ THỌ", "PHÚ YÊN", "QUẢNG BÌNH", "QUẢNG NAM", "QUẢNG NGÃI", "QUẢNG NINH", "QUẢNG TRỊ", "SÓC TRĂNG", "SƠN LA", "THANH HÓA", "THÁI BÌNH", "THÁI NGUYÊN", "THỪA THIÊN - HUẾ", "TIỀN GIANG", "TRÀ VINH", "TUYÊN QUANG", "TÂY NINH", "VĨNH LONG", "VĨNH PHÚC", "YÊN BÁI", "ĐIỆN BIÊN", "ĐÀ NẴNG", "ĐẮK LẮK", "ĐẮK NÔNG", "ĐỒNG NAI", "ĐỒNG THÁP"], "brands": ["AC", "ANKER", "AQUA", "ASIA", "AVA", "AVAN", "BEAR", "BEKO", "BENNY", "BLUESTONE", "CLARI", "COMFEE", "CUCKOO", "DAIKIN", "DEERMA", "DELITES", "DMAX", "DREAME", "DYSON", "ECOVACS", "ELECTROLUX", "FERROLI", "FUJIHOME", "GAABOR", "GREE", "HAFELE", "HAWONKOO", "HITACHI", "HOMMY", "KANGAROO", "KDK", "LEVOIT", "LG", "LIFAN", "LUMIAS", "LYDSTO", "MIDEA", "MITSUBISHI ELECTRIC", "MOVA", "PANASONIC", "PHILIPS", "PUWA", "QUÀ TẶNG", "RAPIDO", "ROBOROCK", "ROIDMI", "SAMSUNG", "SENKO", "SHARP", "SHIMONO", "SMARTMI", "SUNHOUSE", "TEFAL", "TINECO", "TOSHIBA", "XIAOMI", "ZHONGMI"], "by_month": [{"thang": "2025-04", "R": 9023416000, "Y": 140450676214}, {"thang": "2025-05", "R": 5164133001, "Y": 88766419057}], "by_week": [{"tuan": "2025-13", "R": 1712079000, "Y": 18673578932}, {"tuan": "2025-14", "R": 2072756000, "Y": 30261131551}, {"tuan": "2025-15", "R": 2136655000, "Y": 36945630802}, {"tuan": "2025-16", "R": 2182138000, "Y": 38723421704}, {"tuan": "2025-17", "R": 2118960000, "Y": 39638812728}, {"tuan": "2025-18", "R": 1912381000, "Y": 38493261809}, {"tuan": "2025-19", "R": 2052580001, "Y": 26481257743}], "by_day": [{"date": "2025-04-01", "R": 225297000, "Y": 2534269464}, {"date": "2025-04-02", "R": 239314000, "Y": 2498027901}, {"date": "2025-04-03", "R": 161836000, "Y": 2491444733}, {"date": "2025-04-04", "R": 288088000, "Y": 3009433424}, {"date": "2025-04-05", "R": 392555000, "Y": 3871669497}, {"date": "2025-04-06", "R": 404989000, "Y": 4268733911}, {"date": "2025-04-07", "R": 355683000, "Y": 3385159443}, {"date": "2025-04-08", "R": 255396000, "Y": 3401783012}, {"date": "2025-04-09", "R": 216846000, "Y": 3294625056}, {"date": "2025-04-10", "R": 232848000, "Y": 3259543534}, {"date": "2025-04-11", "R": 331157000, "Y": 3995596715}, {"date": "2025-04-12", "R": 376231000, "Y": 5930675905}, {"date": "2025-04-13", "R": 304595000, "Y": 6993747884}, {"date": "2025-04-14", "R": 302571000, "Y": 4077624267}, {"date": "2025-04-15", "R": 307000000, "Y": 3621649369}, {"date": "2025-04-16", "R": 287868000, "Y": 3765197651}, {"date": "2025-04-17", "R": 258813000, "Y": 3667665137}, {"date": "2025-04-18", "R": 251955000, "Y": 4780584965}, {"date": "2025-04-19", "R": 316257000, "Y": 8390558906}, {"date": "2025-04-20", "R": 412191000, "Y": 8642350504}, {"date": "2025-04-21", "R": 360028000, "Y": 5555624406}, {"date": "2025-04-22", "R": 272003000, "Y": 4853930456}, {"date": "2025-04-23", "R": 238260000, "Y": 5127004063}, {"date": "2025-04-24", "R": 274405000, "Y": 4560556015}, {"date": "2025-04-25", "R": 303181000, "Y": 5037151212}, {"date": "2025-04-26", "R": 272896000, "Y": 6427228733}, {"date": "2025-04-27", "R": 461365000, "Y": 7161926817}, {"date": "2025-04-28", "R": 195526000, "Y": 5168420631}, {"date": "2025-04-29", "R": 329875000, "Y": 5669042652}, {"date": "2025-04-30", "R": 394387000, "Y": 5009449940}, {"date": "2025-05-01", "R": 241053000, "Y": 5047386579}, {"date": "2025-05-02", "R": 272128000, "Y": 6627635942}, {"date": "2025-05-03", "R": 330234000, "Y": 6010577623}, {"date": "2025-05-04", "R": 355757000, "Y": 6106299359}, {"date": "2025-05-05", "R": 285269000, "Y": 4899533793}, {"date": "2025-05-06", "R": 199975000, "Y": 4686155600}, {"date": "2025-05-07", "R": 200703000, "Y": 4703289041}, {"date": "2025-05-08", "R": 275109000, "Y": 5537080381}, {"date": "2025-05-09", "R": 319279000, "Y": 6059202504}, {"date": "2025-05-10", "R": 239695000, "Y": 6184668579}, {"date": "2025-05-11", "R": 392351000, "Y": 6423331909}, {"date": "2025-05-12", "R": 337269000, "Y": 4427985211}, {"date": "2025-05-13", "R": 257063000, "Y": 3715406530}, {"date": "2025-05-14", "R": 225156001, "Y": 4058467224}, {"date": "2025-05-15", "R": 173657000, "Y": 3781925716}, {"date": "2025-05-16", "R": 270004000, "Y": 3884491101}, {"date": "2025-05-17", "R": 447997000, "Y": 5752727542}, {"date": "2025-05-18", "R": 341434000, "Y": 860254417}], "by_model": [{"model": "QUẠT", "R": 1117010000, "Y": 137364093714}, {"model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 8027249000, "Y": 42256466334}, {"model": "MÁY LỌC KHÔNG KHÍ", "R": 3596409001, "Y": 32615119672}, {"model": "MÁY HÚT BỤI CẦM TAY", "R": 402286000, "Y": 14295080272}, {"model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 845608000, "Y": 2351003646}, {"model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 198987000, "Y": 335331632}], "by_month_model": [{"thang": "2025-04", "model": "MÁY HÚT BỤI CẦM TAY", "R": 240599000, "Y": 8908942574}, {"thang": "2025-04", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 561893000, "Y": 1502152781}, {"thang": "2025-04", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 90289000, "Y": 219521694}, {"thang": "2025-04", "model": "MÁY LỌC KHÔNG KHÍ", "R": 2425374000, "Y": 21190379500}, {"thang": "2025-04", "model": "QUẠT", "R": 669123000, "Y": 83055326547}, {"thang": "2025-04", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 5036138000, "Y": 25574353115}, {"thang": "2025-05", "model": "MÁY HÚT BỤI CẦM TAY", "R": 161687000, "Y": 5386137697}, {"thang": "2025-05", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 283715000, "Y": 848850864}, {"thang": "2025-05", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 108698000, "Y": 115809938}, {"thang": "2025-05", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1171035001, "Y": 11424740171}, {"thang": "2025-05", "model": "QUẠT", "R": 447887000, "Y": 54308767166}, {"thang": "2025-05", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2991111000, "Y": 16682113219}], "by_mien": [{"mien": "Miền Bắc", "R": 5888517001, "Y": 83106785940}, {"mien": "Miền Nam", "R": 8299032000, "Y": 146110309331}], "by_tinh": [{"tinh": "HỒ CHÍ MINH", "R": 6137150000, "Y": 36571191082}, {"tinh": "HÀ NỘI", "R": 4795058001, "Y": 24250637704}, {"tinh": "ĐỒNG NAI", "R": 270822000, "Y": 10144923861}, {"tinh": "BÌNH DƯƠNG", "R": 395041000, "Y": 8874488033}, {"tinh": "LONG AN", "R": 106474000, "Y": 6902509687}, {"tinh": "LÂM ĐỒNG", "R": 242914000, "Y": 5788886857}, {"tinh": "ĐÀ NẴNG", "R": 413852000, "Y": 5181931519}, {"tinh": "ĐẮK LẮK", "R": 36610000, "Y": 5478908946}, {"tinh": "BÀ RỊA - VŨNG TÀU", "R": 88037000, "Y": 5010076740}, {"tinh": "AN GIANG", "R": 108700000, "Y": 4916284242}, {"tinh": "TIỀN GIANG", "R": 9395000, "Y": 4404735717}, {"tinh": "GIA LAI", "R": 38077000, "Y": 4372925958}, {"tinh": "HẢI PHÒNG", "R": 217212000, "Y": 4144811657}, {"tinh": "TÂY NINH", "R": 42407000, "Y": 4238599560}, {"tinh": "NGHỆ AN", "R": 22514000, "Y": 4168029795}, {"tinh": "THANH HÓA", "R": 25534000, "Y": 4108476105}, {"tinh": "KIÊN GIANG", "R": 67043000, "Y": 3936399755}, {"tinh": "CẦN THƠ", "R": 155447000, "Y": 3610471384}, {"tinh": "KHÁNH HÒA", "R": 275210000, "Y": 3468703686}, {"tinh": "ĐỒNG THÁP", "R": 13081000, "Y": 3602870425}, {"tinh": "BÌNH PHƯỚC", "R": 24929000, "Y": 3537762014}, {"tinh": "BẮC NINH", "R": 44645000, "Y": 3265156219}, {"tinh": "QUẢNG NAM", "R": 0, "Y": 3098691685}, {"tinh": "BÌNH THUẬN", "R": 39049000, "Y": 3000570741}, {"tinh": "THỪA THIÊN - HUẾ", "R": 30380000, "Y": 2876942656}], "by_brand": [{"brand": "XIAOMI", "R": 4625507000, "Y": 31175623546}, {"brand": "TOSHIBA", "R": 0, "Y": 23428740658}, {"brand": "ASIA", "R": 0, "Y": 19946456000}, {"brand": "MIDEA", "R": 0, "Y": 18581219366}, {"brand": "SENKO", "R": 0, "Y": 16650926248}, {"brand": "LG", "R": 292013000, "Y": 15276224649}, {"brand": "DMAX", "R": 0, "Y": 14651925789}, {"brand": "AVA", "R": 0, "Y": 13281338263}, {"brand": "ECOVACS", "R": 2608071000, "Y": 10661880203}, {"brand": "SUNHOUSE", "R": 16182000, "Y": 12503602620}, {"brand": "SAMSUNG", "R": 43644000, "Y": 8934964580}, {"brand": "DREAME", "R": 2118338000, "Y": 6663945316}, {"brand": "DELITES", "R": 0, "Y": 4692373549}, {"brand": "SHARP", "R": 97311000, "Y": 4173000979}, {"brand": "MITSUBISHI ELECTRIC", "R": 0, "Y": 4099355947}, {"brand": "AC", "R": 0, "Y": 3495329388}, {"brand": "ELECTROLUX", "R": 3240000, "Y": 3266920399}, {"brand": "PHILIPS", "R": 89049000, "Y": 2350847233}, {"brand": "DEERMA", "R": 323792000, "Y": 2111551444}, {"brand": "ROBOROCK", "R": 2318335000, "Y": 0}], "top_sp": [{"sp": "QUẠT ĐIỀU HÒA DMAX RPD-90 (IMEI)", "R": 0, "Y": 14646843791}, {"sp": "QUẠT ĐIỀU HÒA AVA RPD-80 (IMEI)", "R": 0, "Y": 13281338263}, {"sp": "QUẠT ĐỨNG MIDEA FS40-10NAVN(K) (IMEI)", "R": 0, "Y": 11391159941}, {"sp": "MÁY LỌC KHÔNG KHÍ LG PURICARE AS60GHWG0 (IMEI)", "R": 0, "Y": 11376320744}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20+(IMEI)", "R": 0, "Y": 9623700215}, {"sp": "QUẠT ĐIỀU HÒA SUNHOUSE SHD7775 (IMEI)", "R": 0, "Y": 8533698219}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSA20(H)VN (IMEI)", "R": 0, "Y": 8502154226}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20 MAX ĐEN (IMEI)", "R": 0, "Y": 7214907914}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSA10(W)VN TRẮNG (IMEI)", "R": 0, "Y": 6871837923}, {"sp": "QUẠT LỬNG ASIA VY628890 ĐEN (IMEI)", "R": 0, "Y": 6365081400}, {"sp": "ROBOT HÚT BỤI LAU NHÀ ECOVACS N30 PRO OMNI (IMEI)", "R": 0, "Y": 6280806367}, {"sp": "QUẠT ĐIỀU HÒA DELITES RPD-30 (IMEI)", "R": 0, "Y": 4381933727}, {"sp": "QUẠT ĐỨNG ASIA VY639990 XÁM (IMEI)", "R": 0, "Y": 3842739979}, {"sp": "MÁY LỌC KHÔNG KHÍ XIAOMI SMART AIR PURIFIER 4 LITE EU (BHR5274GL) (IMEI)", "R": 0, "Y": 3728631682}, {"sp": "QUẠT LỬNG SENKO L1638 (IMEI)", "R": 0, "Y": 3661985473}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSD10(W)VN (IMEI)", "R": 0, "Y": 3005915986}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20 PRO TRẮNG (IMEI)", "R": 0, "Y": 2748848942}, {"sp": "QUẠT SÀN ASIA VY636790 XÁM (IMEI)", "R": 0, "Y": 2640729114}, {"sp": "QUẠT ĐỨNG MITSUBISHI LV16-RB SF-GY XÁM NHẠT (IMEI)", "R": 0, "Y": 2635447678}, {"sp": "QUẠT SẠC SUNHOUSE SHD7223 (IMEI)", "R": 0, "Y": 2598649157}, {"sp": "QUẠT ĐỨNG MIDEA FS40-24EVN(K) (IMEI)", "R": 0, "Y": 2596010417}, {"sp": "QUẠT ĐỨNG SENKO DTS1609 (IMEI)", "R": 0, "Y": 2578975912}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSA10(H)VN XÁM (IMEI)", "R": 0, "Y": 2411351673}, {"sp": "QUẠT ĐỨNG SENKO DH1600 (IMEI)", "R": 0, "Y": 2336209995}, {"sp": "MÁY LỌC KHÔNG KHÍ XIAOMI SMART AIR PURIFIER 4 COMPACT EU (BHR5860EU) (IMEI)", "R": 0, "Y": 2184494714}, {"sp": "QUẠT SẠC AC ARF03D123 30W (IMEI)", "R": 0, "Y": 1984755586}, {"sp": "QUẠT ĐỨNG ASIA VY539790 XÁM (IMEI)", "R": 0, "Y": 1859424949}, {"sp": "QUẠT SÀN ASIA VY616990 - 55W ĐEN (IMEI)", "R": 0, "Y": 1854616968}, {"sp": "QUẠT BÀN SENKO B1213 (IMEI)", "R": 0, "Y": 1814166438}, {"sp": "QUẠT ĐỨNG TEFAL VH689690 - TRẮNG (IMEI)", "R": 0, "Y": 1801954221}], "top_shop": [{"shop": "HNO_HMA - 1283 GIẢI PHÓNG", "R": 0, "Y": 1327425959}, {"shop": "DLA_BMT - 37 NGUYỄN TẤT THÀNH", "R": 0, "Y": 1081078937}, {"shop": "HCM_TDU - 21 TRẦN NÃO", "R": 0, "Y": 1014906720}, {"shop": "HCM_BCH - BÌNH HƯNG", "R": 0, "Y": 1014632650}, {"shop": "BNI_BNI - 33 LÝ THÁI TỔ", "R": 0, "Y": 1001674142}, {"shop": "HCM_Q07 - 677 HUỲNH TẤN PHÁT", "R": 0, "Y": 973112570}, {"shop": "HCM_Q06 - 416 HẬU GIANG", "R": 0, "Y": 970354961}, {"shop": "HNO_DDA - 159 THÁI HÀ", "R": 0, "Y": 955543785}, {"shop": "DON_BHO - 205C PHẠM VĂN THUẬN", "R": 0, "Y": 861465260}, {"shop": "AGI_LXU - 129 TRẦN HƯNG ĐẠO", "R": 0, "Y": 857995231}, {"shop": "HCM_Q12 - 102 TRƯỜNG CHINH", "R": 0, "Y": 851611412}, {"shop": "NTH_PRA - 279 NGÔ GIA TỰ", "R": 0, "Y": 829753092}, {"shop": "BDU_TDM - 322 ĐẠI LỘ BÌNH DƯƠNG", "R": 0, "Y": 828604707}, {"shop": "LDO_BLO - 583 TRẦN PHÚ", "R": 0, "Y": 813169618}, {"shop": "HCM_TDU - 382 NGUYỄN DUY TRINH", "R": 0, "Y": 799582929}, {"shop": "LAN_TAN - 254 HÙNG VƯƠNG", "R": 0, "Y": 794554666}, {"shop": "HNO_HBT - 349 MINH KHAI", "R": 0, "Y": 794454300}, {"shop": "LDO_DLA - 25 NGUYỄN VĂN CỪ", "R": 0, "Y": 779541273}, {"shop": "TTH_HUE - 01 ĐƯỜNG HÀ NỘI", "R": 0, "Y": 769614454}, {"shop": "BRV_VTA - 155 NGUYỄN THÁI HỌC", "R": 0, "Y": 741684594}, {"shop": "GLA_PLK - 279 NGUYỄN TẤT THÀNH", "R": 0, "Y": 709754285}, {"shop": "CPS-HCM-Q10-288BTH", "R": 703074000, "Y": 0}, {"shop": "HNO_HDO - MỘ LAO", "R": 0, "Y": 680289930}, {"shop": "HCM_TDU - 250 NGUYỄN VĂN TĂNG", "R": 0, "Y": 673153254}, {"shop": "TNG_TNG - 309 LƯƠNG NGỌC QUYẾN", "R": 0, "Y": 669337924}, {"shop": "TNI_TNI - 748 CÁCH MẠNG THÁNG 8", "R": 0, "Y": 653047524}, {"shop": "DNA_HCH - 242 NGUYỄN HỮU THỌ", "R": 0, "Y": 647804060}, {"shop": "DNA_STR - VÕ VĂN KIỆT", "R": 0, "Y": 642818809}, {"shop": "NBI_NBI - 2 TRẦN HƯNG ĐẠO", "R": 0, "Y": 638554226}, {"shop": "DNA_HCH - 07 LÊ DUẨN", "R": 0, "Y": 627495688}], "by_kenh": [{"kenh": "BÁN LẺ", "R": 7251432001}, {"kenh": "ĐƠN GIAO HÀNG", "R": 4687966000}, {"kenh": "ĐƠN ĐẾN CỬA HÀNG", "R": 1701488000}, {"kenh": "XUẤT ĐỔI", "R": 303339000}, {"kenh": "BÁN B2B", "R": 215166000}, {"kenh": "XUẤT TRẢ (BÁN)", "R": 28158000}], "by_week_model": [{"nam_tuan": "2025-13", "model": "MÁY HÚT BỤI CẦM TAY", "R": 37752000, "Y": 1722503389}, {"nam_tuan": "2025-13", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 93044000, "Y": 250796957}, {"nam_tuan": "2025-13", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 14485000, "Y": 46088977}, {"nam_tuan": "2025-13", "model": "MÁY LỌC KHÔNG KHÍ", "R": 473654000, "Y": 4074684471}, {"nam_tuan": "2025-13", "model": "QUẠT", "R": 66148000, "Y": 7622450903}, {"nam_tuan": "2025-13", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1026996000, "Y": 4957054235}, {"nam_tuan": "2025-14", "model": "MÁY HÚT BỤI CẦM TAY", "R": 78127000, "Y": 2059673518}, {"nam_tuan": "2025-14", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 156084000, "Y": 384499940}, {"nam_tuan": "2025-14", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 17599000, "Y": 40231780}, {"nam_tuan": "2025-14", "model": "MÁY LỌC KHÔNG KHÍ", "R": 508792000, "Y": 5349218414}, {"nam_tuan": "2025-14", "model": "QUẠT", "R": 148102000, "Y": 16789152301}, {"nam_tuan": "2025-14", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1164052000, "Y": 5638355596}, {"nam_tuan": "2025-15", "model": "MÁY HÚT BỤI CẦM TAY", "R": 60641000, "Y": 1970703674}, {"nam_tuan": "2025-15", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 169780000, "Y": 311491954}, {"nam_tuan": "2025-15", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 19238000, "Y": 39383978}, {"nam_tuan": "2025-15", "model": "MÁY LỌC KHÔNG KHÍ", "R": 608430000, "Y": 5264141931}, {"nam_tuan": "2025-15", "model": "QUẠT", "R": 179001000, "Y": 23777041631}, {"nam_tuan": "2025-15", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1099565000, "Y": 5582867632}, {"nam_tuan": "2025-16", "model": "MÁY HÚT BỤI CẦM TAY", "R": 51253000, "Y": 2139605909}, {"nam_tuan": "2025-16", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 85544000, "Y": 339761953}, {"nam_tuan": "2025-16", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 28394000, "Y": 59465973}, {"nam_tuan": "2025-16", "model": "MÁY LỌC KHÔNG KHÍ", "R": 566031000, "Y": 4688188644}, {"nam_tuan": "2025-16", "model": "QUẠT", "R": 189564000, "Y": 24913730652}, {"nam_tuan": "2025-16", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1261352000, "Y": 6582668570}, {"nam_tuan": "2025-17", "model": "MÁY HÚT BỤI CẦM TAY", "R": 43058000, "Y": 2487509042}, {"nam_tuan": "2025-17", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 112966000, "Y": 469911931}, {"nam_tuan": "2025-17", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 25098000, "Y": 53284975}, {"nam_tuan": "2025-17", "model": "MÁY LỌC KHÔNG KHÍ", "R": 593469000, "Y": 4685037486}, {"nam_tuan": "2025-17", "model": "QUẠT", "R": 185687000, "Y": 24307378145}, {"nam_tuan": "2025-17", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1158682000, "Y": 7635691146}, {"nam_tuan": "2025-18", "model": "MÁY HÚT BỤI CẦM TAY", "R": 68144000, "Y": 2166105173}, {"nam_tuan": "2025-18", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 146543000, "Y": 297567950}, {"nam_tuan": "2025-18", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 39312000, "Y": 52129973}, {"nam_tuan": "2025-18", "model": "MÁY LỌC KHÔNG KHÍ", "R": 413860000, "Y": 4714502791}, {"nam_tuan": "2025-18", "model": "QUẠT", "R": 156749000, "Y": 24735293993}, {"nam_tuan": "2025-18", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1087773000, "Y": 6527661926}, {"nam_tuan": "2025-19", "model": "MÁY HÚT BỤI CẦM TAY", "R": 63311000, "Y": 1748979565}, {"nam_tuan": "2025-19", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 81647000, "Y": 296972958}, {"nam_tuan": "2025-19", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 54861000, "Y": 44745973}, {"nam_tuan": "2025-19", "model": "MÁY LỌC KHÔNG KHÍ", "R": 432173001, "Y": 3839345932}, {"nam_tuan": "2025-19", "model": "QUẠT", "R": 191759000, "Y": 15219046086}, {"nam_tuan": "2025-19", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1228829000, "Y": 5332167227}], "by_tinh_model": [{"tinh": "HỒ CHÍ MINH", "model": "QUẠT", "R": 552206000, "Y": 19131499964}, {"tinh": "HÀ NỘI", "model": "QUẠT", "R": 376312000, "Y": 12612975115}, {"tinh": "HỒ CHÍ MINH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1470349000, "Y": 8269975670}, {"tinh": "HỒ CHÍ MINH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 3475699000, "Y": 6084533830}, {"tinh": "HÀ NỘI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1304222001, "Y": 5858296633}, {"tinh": "HÀ NỘI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2629057000, "Y": 3615833800}, {"tinh": "BÌNH DƯƠNG", "model": "QUẠT", "R": 31722000, "Y": 5665262010}, {"tinh": "ĐỒNG NAI", "model": "QUẠT", "R": 13323000, "Y": 5467595307}, {"tinh": "LONG AN", "model": "QUẠT", "R": 6709000, "Y": 4692077030}, {"tinh": "ĐẮK LẮK", "model": "QUẠT", "R": 2680000, "Y": 3384390015}, {"tinh": "THANH HÓA", "model": "QUẠT", "R": 819000, "Y": 3087373846}, {"tinh": "BÀ RỊA - VŨNG TÀU", "model": "QUẠT", "R": 7209000, "Y": 3020672520}, {"tinh": "TIỀN GIANG", "model": "QUẠT", "R": 1732000, "Y": 2956345566}, {"tinh": "AN GIANG", "model": "QUẠT", "R": 2463000, "Y": 2922110277}, {"tinh": "NGHỆ AN", "model": "QUẠT", "R": 890000, "Y": 2833152082}, {"tinh": "ĐỒNG NAI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 162899000, "Y": 2518494880}, {"tinh": "HỒ CHÍ MINH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 180108000, "Y": 2470059945}, {"tinh": "KIÊN GIANG", "model": "QUẠT", "R": 2472000, "Y": 2618271346}, {"tinh": "TÂY NINH", "model": "QUẠT", "R": 1786000, "Y": 2610592044}, {"tinh": "HẢI PHÒNG", "model": "QUẠT", "R": 19196000, "Y": 2509489445}, {"tinh": "LÂM ĐỒNG", "model": "QUẠT", "R": 10149000, "Y": 2491226430}, {"tinh": "ĐÀ NẴNG", "model": "QUẠT", "R": 26250000, "Y": 2326939974}, {"tinh": "ĐỒNG THÁP", "model": "QUẠT", "R": 0, "Y": 2314215288}, {"tinh": "HÀ TĨNH", "model": "QUẠT", "R": 0, "Y": 2254371551}, {"tinh": "CẦN THƠ", "model": "QUẠT", "R": 12850000, "Y": 2213219654}, {"tinh": "LÂM ĐỒNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 131357000, "Y": 2053152922}, {"tinh": "GIA LAI", "model": "QUẠT", "R": 2009000, "Y": 2112772108}, {"tinh": "BÌNH PHƯỚC", "model": "QUẠT", "R": 3371000, "Y": 2110047505}, {"tinh": "QUẢNG NAM", "model": "QUẠT", "R": 0, "Y": 2079130354}, {"tinh": "BẾN TRE", "model": "QUẠT", "R": 1779000, "Y": 2061958266}, {"tinh": "BẮC NINH", "model": "QUẠT", "R": 6621000, "Y": 1988114188}, {"tinh": "BÌNH THUẬN", "model": "QUẠT", "R": 0, "Y": 1977176197}, {"tinh": "THỪA THIÊN - HUẾ", "model": "QUẠT", "R": 0, "Y": 1945413537}, {"tinh": "KHÁNH HÒA", "model": "QUẠT", "R": 10030000, "Y": 1883402611}, {"tinh": "HÀ NỘI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 125466000, "Y": 1748605219}, {"tinh": "GIA LAI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 36068000, "Y": 1766021440}, {"tinh": "VĨNH LONG", "model": "QUẠT", "R": 165000, "Y": 1731391169}, {"tinh": "SÓC TRĂNG", "model": "QUẠT", "R": 854000, "Y": 1726335283}, {"tinh": "VĨNH PHÚC", "model": "QUẠT", "R": 1190000, "Y": 1662302551}, {"tinh": "CÀ MAU", "model": "QUẠT", "R": 890000, "Y": 1624242143}, {"tinh": "QUẢNG BÌNH", "model": "QUẠT", "R": 0, "Y": 1602620622}, {"tinh": "ĐẮK LẮK", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 24860000, "Y": 1566158943}, {"tinh": "BÌNH ĐỊNH", "model": "QUẠT", "R": 2440000, "Y": 1585373959}, {"tinh": "BÌNH DƯƠNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 208241000, "Y": 1338265649}, {"tinh": "HẢI DƯƠNG", "model": "QUẠT", "R": 3420000, "Y": 1452206325}, {"tinh": "THÁI BÌNH", "model": "QUẠT", "R": 0, "Y": 1424300831}, {"tinh": "ĐÀ NẴNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 127642000, "Y": 1295112971}, {"tinh": "PHÚ THỌ", "model": "QUẠT", "R": 0, "Y": 1409920953}, {"tinh": "QUẢNG NINH", "model": "QUẠT", "R": 1990000, "Y": 1383102065}, {"tinh": "ĐỒNG NAI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 59646000, "Y": 1299489866}, {"tinh": "BÌNH DƯƠNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 121822000, "Y": 1216822633}, {"tinh": "HẬU GIANG", "model": "QUẠT", "R": 0, "Y": 1319433688}, {"tinh": "ĐÀ NẴNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 194671000, "Y": 1111171440}, {"tinh": "LONG AN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 76355000, "Y": 1204886432}, {"tinh": "BẮC GIANG", "model": "QUẠT", "R": 6734000, "Y": 1246036774}, {"tinh": "NAM ĐỊNH", "model": "QUẠT", "R": 0, "Y": 1246702736}, {"tinh": "AN GIANG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 94439000, "Y": 1134591441}, {"tinh": "KHÁNH HÒA", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 203160000, "Y": 949570952}, {"tinh": "NINH BÌNH", "model": "QUẠT", "R": 0, "Y": 1152627260}, {"tinh": "ĐẮK NÔNG", "model": "QUẠT", "R": 0, "Y": 1123512237}, {"tinh": "TÂY NINH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 14970000, "Y": 1093639952}, {"tinh": "TRÀ VINH", "model": "QUẠT", "R": 900000, "Y": 1104393598}, {"tinh": "QUẢNG TRỊ", "model": "QUẠT", "R": 0, "Y": 1090976417}, {"tinh": "HƯNG YÊN", "model": "QUẠT", "R": 0, "Y": 1070864229}, {"tinh": "BÌNH PHƯỚC", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 21558000, "Y": 1044742461}, {"tinh": "NINH THUẬN", "model": "QUẠT", "R": 0, "Y": 1057655369}, {"tinh": "QUẢNG NGÃI", "model": "QUẠT", "R": 1990000, "Y": 1014905631}, {"tinh": "THÁI NGUYÊN", "model": "QUẠT", "R": 1879000, "Y": 968673698}, {"tinh": "BẠC LIÊU", "model": "QUẠT", "R": 0, "Y": 969717861}, {"tinh": "ĐẮK NÔNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 938884050}, {"tinh": "HỒ CHÍ MINH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 370324000, "Y": 542801906}, {"tinh": "CẦN THƠ", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 95297000, "Y": 765894938}, {"tinh": "HẢI PHÒNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 52126000, "Y": 793785048}, {"tinh": "BÀ RỊA - VŨNG TÀU", "model": "MÁY LỌC KHÔNG KHÍ", "R": 16525000, "Y": 827705792}, {"tinh": "PHÚ YÊN", "model": "QUẠT", "R": 0, "Y": 838869588}, {"tinh": "TIỀN GIANG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2680000, "Y": 828560954}, {"tinh": "BÀ RỊA - VŨNG TÀU", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 29990000, "Y": 782661451}, {"tinh": "ĐỒNG THÁP", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2690000, "Y": 802095960}, {"tinh": "LÂM ĐỒNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 61604000, "Y": 721436729}, {"tinh": "HÀ NAM", "model": "QUẠT", "R": 0, "Y": 772672285}, {"tinh": "ĐỒNG NAI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 4744000, "Y": 754821829}, {"tinh": "KIÊN GIANG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 52713000, "Y": 694532960}, {"tinh": "BẮC NINH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 31281000, "Y": 713863913}, {"tinh": "LẠNG SƠN", "model": "QUẠT", "R": 1980000, "Y": 727309973}, {"tinh": "LONG AN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 20220000, "Y": 672437242}, {"tinh": "BÌNH THUẬN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 27130000, "Y": 648119964}, {"tinh": "HÀ NỘI", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 295567000, "Y": 368673959}, {"tinh": "BÌNH ĐỊNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 25441000, "Y": 615934974}, {"tinh": "HẢI PHÒNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 131565000, "Y": 474811973}, {"tinh": "YÊN BÁI", "model": "QUẠT", "R": 0, "Y": 595269578}, {"tinh": "NGHỆ AN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 5798000, "Y": 584426792}, {"tinh": "KON TUM", "model": "QUẠT", "R": 0, "Y": 583899707}, {"tinh": "AN GIANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 8870000, "Y": 572240276}, {"tinh": "BÌNH DƯƠNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 13813000, "Y": 560596771}, {"tinh": "HÒA BÌNH", "model": "QUẠT", "R": 0, "Y": 563866169}, {"tinh": "NGHỆ AN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 15826000, "Y": 536963982}, {"tinh": "TUYÊN QUANG", "model": "QUẠT", "R": 0, "Y": 547676819}, {"tinh": "NINH THUẬN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 13680000, "Y": 520271976}, {"tinh": "THANH HÓA", "model": "MÁY LỌC KHÔNG KHÍ", "R": 11928000, "Y": 521858339}, {"tinh": "LÀO CAI", "model": "QUẠT", "R": 0, "Y": 492718730}, {"tinh": "THỪA THIÊN - HUẾ", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 26890000, "Y": 456469978}, {"tinh": "QUẢNG NINH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 3590000, "Y": 473871714}, {"tinh": "QUẢNG NGÃI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 5180000, "Y": 463556473}, {"tinh": "BẮC GIANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 9870000, "Y": 442568627}, {"tinh": "QUẢNG NAM", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 448316975}, {"tinh": "HƯNG YÊN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 447377981}, {"tinh": "SƠN LA", "model": "QUẠT", "R": 0, "Y": 430684558}, {"tinh": "KHÁNH HÒA", "model": "MÁY LỌC KHÔNG KHÍ", "R": 27110000, "Y": 402942195}, {"tinh": "VĨNH LONG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 46290000, "Y": 373122976}, {"tinh": "CAO BẰNG", "model": "QUẠT", "R": 0, "Y": 418730846}, {"tinh": "CẦN THƠ", "model": "MÁY LỌC KHÔNG KHÍ", "R": 38086000, "Y": 379408475}, {"tinh": "BẾN TRE", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 28930000, "Y": 384544968}, {"tinh": "HẢI DƯƠNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 16486000, "Y": 396044257}, {"tinh": "ĐÀ NẴNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 14137000, "Y": 396250140}, {"tinh": "THÁI BÌNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 5530000, "Y": 403361125}, {"tinh": "HƯNG YÊN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 404406500}, {"tinh": "KON TUM", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 384111984}, {"tinh": "CÀ MAU", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 37241000, "Y": 344814974}, {"tinh": "TIỀN GIANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 4038000, "Y": 374376082}, {"tinh": "KIÊN GIANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 8957000, "Y": 368594239}, {"tinh": "QUẢNG BÌNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 22990000, "Y": 351028983}, {"tinh": "LÂM ĐỒNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 20654000, "Y": 350278797}, {"tinh": "VĨNH PHÚC", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 364657981}, {"tinh": "ĐIỆN BIÊN", "model": "QUẠT", "R": 0, "Y": 357388974}, {"tinh": "HÀ GIANG", "model": "QUẠT", "R": 0, "Y": 346646041}, {"tinh": "BẮC NINH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2890000, "Y": 332163983}, {"tinh": "THỪA THIÊN - HUẾ", "model": "MÁY LỌC KHÔNG KHÍ", "R": 3490000, "Y": 318448995}, {"tinh": "QUẢNG NINH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 41028000, "Y": 279275989}, {"tinh": "TÂY NINH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 25651000, "Y": 293376631}, {"tinh": "BÀ RỊA - VŨNG TÀU", "model": "MÁY HÚT BỤI CẦM TAY", "R": 3619000, "Y": 309264993}, {"tinh": "VĨNH PHÚC", "model": "MÁY LỌC KHÔNG KHÍ", "R": 34886000, "Y": 277408711}, {"tinh": "THANH HÓA", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 10890000, "Y": 298869982}, {"tinh": "HẢI PHÒNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 7847000, "Y": 301555195}, {"tinh": "SÓC TRĂNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2890000, "Y": 306403982}, {"tinh": "QUẢNG NAM", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 303494541}, {"tinh": "LONG AN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 3190000, "Y": 296009997}, {"tinh": "PHÚ YÊN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 294999986}, {"tinh": "NAM ĐỊNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 22880000, "Y": 268718985}, {"tinh": "HẬU GIANG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 291035983}, {"tinh": "HÀ NAM", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 290148145}, {"tinh": "HÀ TĨNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 281230987}, {"tinh": "HẢI DƯƠNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 40214000, "Y": 239446990}, {"tinh": "ĐỒNG THÁP", "model": "MÁY LỌC KHÔNG KHÍ", "R": 9950000, "Y": 262244248}, {"tinh": "THÁI NGUYÊN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 27962000, "Y": 244087849}, {"tinh": "NINH BÌNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 268333868}, {"tinh": "THÁI BÌNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2990000, "Y": 259412983}, {"tinh": "AN GIANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 499000, "Y": 260737254}, {"tinh": "HÀ NAM", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 246739986}, {"tinh": "BÌNH THUẬN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 6363000, "Y": 239950623}, {"tinh": "THÁI NGUYÊN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 41790000, "Y": 202751989}, {"tinh": "KIÊN GIANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 1911000, "Y": 240066215}, {"tinh": "QUẢNG NAM", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 241176820}, {"tinh": "LAI CHÂU", "model": "QUẠT", "R": 0, "Y": 240685813}, {"tinh": "BẮC GIANG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 234567986}, {"tinh": "SÓC TRĂNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 8699000, "Y": 224839462}, {"tinh": "GIA LAI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 231650479}, {"tinh": "ĐẮK LẮK", "model": "MÁY LỌC KHÔNG KHÍ", "R": 7080000, "Y": 223978070}, {"tinh": "GIA LAI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 230334937}, {"tinh": "ĐẮK LẮK", "model": "MÁY HÚT BỤI CẦM TAY", "R": 1990000, "Y": 226269926}, {"tinh": "ĐIỆN BIÊN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 221961991}, {"tinh": "TIỀN GIANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 945000, "Y": 217817121}, {"tinh": "NINH THUẬN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 3923000, "Y": 213930070}, {"tinh": "BẮC KẠN", "model": "QUẠT", "R": 0, "Y": 210584974}, {"tinh": "THÁI BÌNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 209428036}, {"tinh": "CẦN THƠ", "model": "MÁY HÚT BỤI CẦM TAY", "R": 6685000, "Y": 199945325}, {"tinh": "NGHỆ AN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 203789941}, {"tinh": "TÂY NINH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 202919937}, {"tinh": "HÀ TĨNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 2639000, "Y": 197520702}, {"tinh": "PHÚ THỌ", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 4590000, "Y": 195127990}, {"tinh": "QUẢNG TRỊ", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 197301989}, {"tinh": "BẮC NINH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 2513000, "Y": 194492141}, {"tinh": "BẾN TRE", "model": "MÁY LỌC KHÔNG KHÍ", "R": 5672000, "Y": 190108053}, {"tinh": "THANH HÓA", "model": "MÁY HÚT BỤI CẦM TAY", "R": 1897000, "Y": 191553938}, {"tinh": "NINH BÌNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 192932989}, {"tinh": "BÌNH PHƯỚC", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 186338117}, {"tinh": "BÌNH PHƯỚC", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 185904937}, {"tinh": "ĐỒNG THÁP", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 185231938}, {"tinh": "HẢI DƯƠNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 898000, "Y": 180884041}, {"tinh": "LÂM ĐỒNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 17890000, "Y": 160755983}, {"tinh": "KHÁNH HÒA", "model": "MÁY HÚT BỤI CẦM TAY", "R": 3277000, "Y": 173964939}, {"tinh": "HƯNG YÊN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 168734051}, {"tinh": "VĨNH PHÚC", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 166320954}, {"tinh": "HỒ CHÍ MINH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 88464000, "Y": 72319766}, {"tinh": "TRÀ VINH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 19220000, "Y": 140865986}, {"tinh": "BẮC GIANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 1059000, "Y": 157973051}, {"tinh": "PHÚ THỌ", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1990000, "Y": 156103658}, {"tinh": "NINH BÌNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 156466967}, {"tinh": "BÌNH ĐỊNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 21358000, "Y": 133810466}, {"tinh": "PHÚ THỌ", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 153947951}, {"tinh": "BẾN TRE", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 153521940}, {"tinh": "BÌNH ĐỊNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 2158000, "Y": 150828946}, {"tinh": "PHÚ YÊN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 147140192}, {"tinh": "NAM ĐỊNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 7830000, "Y": 139010709}, {"tinh": "VĨNH LONG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 489000, "Y": 145918245}, {"tinh": "HÀ TĨNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 489000, "Y": 144729955}, {"tinh": "QUẢNG NINH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 978000, "Y": 142773992}, {"tinh": "CÀ MAU", "model": "MÁY LỌC KHÔNG KHÍ", "R": 3239000, "Y": 140343646}, {"tinh": "VĨNH LONG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 5512000, "Y": 136652610}, {"tinh": "NAM ĐỊNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 137871158}, {"tinh": "SÓC TRĂNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 1970000, "Y": 131055956}, {"tinh": "THỪA THIÊN - HUẾ", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 130227153}, {"tinh": "BÌNH THUẬN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 124094961}, {"tinh": "HẬU GIANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 118387259}, {"tinh": "QUẢNG BÌNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 7515000, "Y": 110799343}, {"tinh": "TRÀ VINH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 118235157}, {"tinh": "TRÀ VINH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 5360000, "Y": 111188929}, {"tinh": "HÀ NAM", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 116250074}, {"tinh": "LAI CHÂU", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 116239990}, {"tinh": "BẠC LIÊU", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 116203992}, {"tinh": "CÀ MAU", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 115518004}, {"tinh": "ĐỒNG NAI", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 24497000, "Y": 87845987}, {"tinh": "HÀ NỘI", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 64434000, "Y": 46252976}, {"tinh": "HÒA BÌNH", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 110662994}, {"tinh": "QUẢNG NGÃI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1590000, "Y": 108357858}, {"tinh": "QUẢNG NGÃI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 106805061}, {"tinh": "ĐẮK NÔNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 103247966}, {"tinh": "QUẢNG TRỊ", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 102831974}, {"tinh": "QUẢNG BÌNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 102355173}, {"tinh": "ĐÀ NẴNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 45720000, "Y": 51507992}, {"tinh": "THÁI NGUYÊN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 950000, "Y": 92183978}, {"tinh": "BÀ RỊA - VŨNG TÀU", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 28470000, "Y": 57985989}, {"tinh": "BÌNH DƯƠNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 12400000, "Y": 73992978}, {"tinh": "SƠN LA", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 79334994}, {"tinh": "KHÁNH HÒA", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 26074000, "Y": 51134990}, {"tinh": "BẠC LIÊU", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 76080973}, {"tinh": "PHÚ YÊN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 74542982}, {"tinh": "KON TUM", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 73984982}, {"tinh": "TUYÊN QUANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 72307987}, {"tinh": "ĐẮK LẮK", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 67892993}, {"tinh": "QUẢNG TRỊ", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 66039528}, {"tinh": "NINH THUẬN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 65145076}, {"tinh": "HẢI PHÒNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 62180995}, {"tinh": "TUYÊN QUANG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 61016993}, {"tinh": "BẮC KẠN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 58649998}, {"tinh": "HẬU GIANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 55623430}, {"tinh": "YÊN BÁI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 50896081}, {"tinh": "LÀO CAI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 49355986}, {"tinh": "CẦN THƠ", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 48879990}, {"tinh": "LẠNG SƠN", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 48381996}, {"tinh": "LẠNG SƠN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 48229142}, {"tinh": "BẠC LIÊU", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 47021860}, {"tinh": "BÌNH ĐỊNH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 46615999}, {"tinh": "HÒA BÌNH", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 46298983}, {"tinh": "LẠNG SƠN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 42975985}, {"tinh": "KON TUM", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 42926644}, {"tinh": "LÀO CAI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 41648644}, {"tinh": "HÀ GIANG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 39713990}, {"tinh": "HÒA BÌNH", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 39582269}, {"tinh": "ĐỒNG THÁP", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 36893991}, {"tinh": "ĐIỆN BIÊN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 36632181}, {"tinh": "TÂY NINH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 36509995}, {"tinh": "BẮC GIANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 35139997}, {"tinh": "SƠN LA", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 34723987}, {"tinh": "THÁI BÌNH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 34509996}, {"tinh": "HƯNG YÊN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 34459998}, {"tinh": "CAO BẰNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 33110988}, {"tinh": "HÒA BÌNH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 31091996}, {"tinh": "NINH BÌNH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 31034998}, {"tinh": "LONG AN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 28209989}, {"tinh": "ĐẮK NÔNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 27936349}, {"tinh": "ĐIỆN BIÊN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 27305991}, {"tinh": "CAO BẰNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 27265998}, {"tinh": "TRÀ VINH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 26749993}, {"tinh": "BÌNH DƯƠNG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 7043000, "Y": 19547990}, {"tinh": "LÀO CAI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 25286998}, {"tinh": "GIA LAI", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 25139996}, {"tinh": "BẮC NINH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 24671997}, {"tinh": "BẠC LIÊU", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 24629997}, {"tinh": "THÁI NGUYÊN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 6300000, "Y": 17659998}, {"tinh": "BẮC KẠN", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 23785995}, {"tinh": "TIỀN GIANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 23715995}, {"tinh": "YÊN BÁI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 23459998}, {"tinh": "ĐỒNG NAI", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 5713000, "Y": 16675990}, {"tinh": "BẾN TRE", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 21879994}, {"tinh": "YÊN BÁI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 21810999}, {"tinh": "AN GIANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 19854994}, {"tinh": "VĨNH PHÚC", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 13600000, "Y": 4889999}, {"tinh": "QUẢNG NAM", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 17751996}, {"tinh": "THỪA THIÊN - HUẾ", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 17694997}, {"tinh": "HÀ NAM", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 17376998}, {"tinh": "CÀ MAU", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 15669998}, {"tinh": "QUẢNG NINH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 15319998}, {"tinh": "KIÊN GIANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 14934993}, {"tinh": "HẬU GIANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 14634997}, {"tinh": "BÀ RỊA - VŨNG TÀU", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 2224000, "Y": 11785994}, {"tinh": "NAM ĐỊNH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 13993997}, {"tinh": "ĐIỆN BIÊN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 13899999}, {"tinh": "TUYÊN QUANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 13646479}, {"tinh": "LÂM ĐỒNG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 1260000, "Y": 12035995}, {"tinh": "BÌNH THUẬN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 4766000, "Y": 8489995}, {"tinh": "KHÁNH HÒA", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 5559000, "Y": 7687997}, {"tinh": "BẮC NINH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 1340000, "Y": 11849994}, {"tinh": "SÓC TRĂNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 12874996}, {"tinh": "LAI CHÂU", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 12609996}, {"tinh": "HÀ GIANG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 12489999}, {"tinh": "CAO BẰNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 12217311}, {"tinh": "HÀ TĨNH", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 11987998}, {"tinh": "PHÚ YÊN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 10979998}, {"tinh": "ĐẮK LẮK", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 10218996}, {"tinh": "PHÚ THỌ", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 9989999}, {"tinh": "TUYÊN QUANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 9989999}, {"tinh": "BÌNH PHƯỚC", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 9898992}, {"tinh": "HẢI PHÒNG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 6478000, "Y": 2988999}, {"tinh": "NGHỆ AN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 9349997}, {"tinh": "THÁI BÌNH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 549000, "Y": 8776995}, {"tinh": "AN GIANG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 2429000, "Y": 6749997}, {"tinh": "LONG AN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 8888995}, {"tinh": "QUẢNG NAM", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 8820995}, {"tinh": "THỪA THIÊN - HUẾ", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 8687994}, {"tinh": "QUẢNG NGÃI", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 7989999}, {"tinh": "HẢI DƯƠNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 7989999}, {"tinh": "THANH HÓA", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 7989999}, {"tinh": "SÓC TRĂNG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 7129997}, {"tinh": "GIA LAI", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 7006995}, {"tinh": "ĐÀ NẴNG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 5432000, "Y": 948999}, {"tinh": "SƠN LA", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 5989999}, {"tinh": "CẦN THƠ", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 2529000, "Y": 3122999}, {"tinh": "VĨNH LONG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 5564999}, {"tinh": "CAO BẰNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 5390000}, {"tinh": "HẢI DƯƠNG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 2526000, "Y": 2820998}, {"tinh": "HƯNG YÊN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 5184996}, {"tinh": "NAM ĐỊNH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 5030997}, {"tinh": "NINH THUẬN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 4889999}, {"tinh": "QUẢNG NINH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 4408998}, {"tinh": "BÌNH ĐỊNH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 786000, "Y": 3288997}, {"tinh": "TIỀN GIANG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 3919997}, {"tinh": "HÀ NAM", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 3809998}, {"tinh": "BÌNH THUẬN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 790000, "Y": 2738998}, {"tinh": "PHÚ YÊN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 3145997}, {"tinh": "SƠN LA", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 3042314}, {"tinh": "VĨNH LONG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 2720998}, {"tinh": "ĐỒNG THÁP", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 441000, "Y": 2188998}, {"tinh": "THÁI NGUYÊN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 2528997}, {"tinh": "HẬU GIANG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 2489998}, {"tinh": "LAI CHÂU", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 2332407}, {"tinh": "ĐIỆN BIÊN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 2189999}, {"tinh": "HÀ TĨNH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 2048998}, {"tinh": "NINH THUẬN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 1889999}, {"tinh": "NINH BÌNH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 1730998}, {"tinh": "CÀ MAU", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 1659999}, {"tinh": "TÂY NINH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 1560999}, {"tinh": "TRÀ VINH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 1497998}, {"tinh": "ĐẮK NÔNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 1395999}, {"tinh": "PHÚ THỌ", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 1249999}, {"tinh": "KIÊN GIANG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 990000, "Y": 0}, {"tinh": "QUẢNG NGÃI", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 948999}, {"tinh": "BÌNH PHƯỚC", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 829999}, {"tinh": "THANH HÓA", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 829999}, {"tinh": "QUẢNG BÌNH", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 698999}, {"tinh": "QUẢNG TRỊ", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 698999}, {"tinh": "BẮC GIANG", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 698999}, {"tinh": "HÀ GIANG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 679999}, {"tinh": "LÀO CAI", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 671999}, {"tinh": "LẠNG SƠN", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 488999}, {"tinh": "QUẢNG TRỊ", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 479999}, {"tinh": "NGHỆ AN", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 0, "Y": 346999}], "by_brand_model": [{"thuong_hieu": "AC", "model": "QUẠT", "R": 0, "Y": 3495329388}, {"thuong_hieu": "ANKER", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 20980995}, {"thuong_hieu": "AQUA", "model": "MÁY HÚT BỤI CẦM TAY", "R": 28931000, "Y": 0}, {"thuong_hieu": "AQUA", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 24920000, "Y": 0}, {"thuong_hieu": "AQUA", "model": "QUẠT", "R": 98467000, "Y": 0}, {"thuong_hieu": "ASIA", "model": "QUẠT", "R": 0, "Y": 19946456000}, {"thuong_hieu": "AVA", "model": "QUẠT", "R": 0, "Y": 13281338263}, {"thuong_hieu": "AVAN", "model": "QUẠT", "R": 0, "Y": 483456833}, {"thuong_hieu": "BEAR", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 186249784}, {"thuong_hieu": "BEKO", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 33360983}, {"thuong_hieu": "BENNY", "model": "QUẠT", "R": 0, "Y": 76436442}, {"thuong_hieu": "BLUESTONE", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 15810996}, {"thuong_hieu": "CLARI", "model": "QUẠT", "R": 0, "Y": 6585999}, {"thuong_hieu": "COMFEE", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 268787957}, {"thuong_hieu": "COMFEE", "model": "QUẠT", "R": 0, "Y": 51374385}, {"thuong_hieu": "CUCKOO", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 87137285}, {"thuong_hieu": "DAIKIN", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 1101872984}, {"thuong_hieu": "DEERMA", "model": "MÁY HÚT BỤI CẦM TAY", "R": 136366000, "Y": 1890073779}, {"thuong_hieu": "DEERMA", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 2605999}, {"thuong_hieu": "DEERMA", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 126728000, "Y": 218871666}, {"thuong_hieu": "DEERMA", "model": "MÁY LỌC KHÔNG KHÍ", "R": 60698000, "Y": 0}, {"thuong_hieu": "DELITES", "model": "QUẠT", "R": 0, "Y": 4692373549}, {"thuong_hieu": "DMAX", "model": "QUẠT", "R": 0, "Y": 14651925789}, {"thuong_hieu": "DREAME", "model": "MÁY HÚT BỤI CẦM TAY", "R": 76605000, "Y": 0}, {"thuong_hieu": "DREAME", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 383527000, "Y": 1634581905}, {"thuong_hieu": "DREAME", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 45864000, "Y": 53945991}, {"thuong_hieu": "DREAME", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1612342000, "Y": 4975417420}, {"thuong_hieu": "DYSON", "model": "MÁY HÚT BỤI CẦM TAY", "R": 12490000, "Y": 0}, {"thuong_hieu": "ECOVACS", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 2608071000, "Y": 10661880203}, {"thuong_hieu": "ELECTROLUX", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 2008205551}, {"thuong_hieu": "ELECTROLUX", "model": "MÁY LỌC KHÔNG KHÍ", "R": 3240000, "Y": 1258714848}, {"thuong_hieu": "FERROLI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 44352000}, {"thuong_hieu": "FUJIHOME", "model": "QUẠT", "R": 471611000, "Y": 0}, {"thuong_hieu": "GAABOR", "model": "MÁY HÚT BỤI CẦM TAY", "R": 14105000, "Y": 0}, {"thuong_hieu": "GAABOR", "model": "QUẠT", "R": 6316000, "Y": 0}, {"thuong_hieu": "GREE", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 49449990}, {"thuong_hieu": "GREE", "model": "QUẠT", "R": 0, "Y": 11060996}, {"thuong_hieu": "HAFELE", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 1646999}, {"thuong_hieu": "HAWONKOO", "model": "QUẠT", "R": 0, "Y": 704999}, {"thuong_hieu": "HITACHI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1931493097}, {"thuong_hieu": "HITACHI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 327395930}, {"thuong_hieu": "HOMMY", "model": "QUẠT", "R": 0, "Y": 49720987}, {"thuong_hieu": "KANGAROO", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 1956999}, {"thuong_hieu": "KANGAROO", "model": "QUẠT", "R": 0, "Y": 1289212906}, {"thuong_hieu": "KANGAROO", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 689999}, {"thuong_hieu": "KDK", "model": "QUẠT", "R": 0, "Y": 218111972}, {"thuong_hieu": "LEVOIT", "model": "MÁY LỌC KHÔNG KHÍ", "R": 421794001, "Y": 801889794}, {"thuong_hieu": "LEVOIT", "model": "QUẠT", "R": 19610000, "Y": 0}, {"thuong_hieu": "LG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 292013000, "Y": 15276224649}, {"thuong_hieu": "LIFAN", "model": "QUẠT", "R": 0, "Y": 411570868}, {"thuong_hieu": "LUMIAS", "model": "MÁY LỌC KHÔNG KHÍ", "R": 47713000, "Y": 0}, {"thuong_hieu": "LUMIAS", "model": "QUẠT", "R": 142965000, "Y": 0}, {"thuong_hieu": "LYDSTO", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 144857968}, {"thuong_hieu": "MIDEA", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1184920063}, {"thuong_hieu": "MIDEA", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 9979998}, {"thuong_hieu": "MIDEA", "model": "QUẠT", "R": 0, "Y": 17372734306}, {"thuong_hieu": "MIDEA", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 13584997}, {"thuong_hieu": "MITSUBISHI ELECTRIC", "model": "QUẠT", "R": 0, "Y": 4099355947}, {"thuong_hieu": "MOVA", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 74066988}, {"thuong_hieu": "MOVA", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 1475000, "Y": 62513975}, {"thuong_hieu": "MOVA", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 33016000, "Y": 78360998}, {"thuong_hieu": "PANASONIC", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1183263833}, {"thuong_hieu": "PHILIPS", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 714717841}, {"thuong_hieu": "PHILIPS", "model": "MÁY LỌC KHÔNG KHÍ", "R": 89049000, "Y": 1553759395}, {"thuong_hieu": "PHILIPS", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 82369997}, {"thuong_hieu": "PUWA", "model": "QUẠT", "R": 0, "Y": 32091988}, {"thuong_hieu": "QUÀ TẶNG", "model": "QUẠT", "R": 3063000, "Y": 0}, {"thuong_hieu": "RAPIDO", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 114225950}, {"thuong_hieu": "RAPIDO", "model": "QUẠT", "R": 0, "Y": 1955553353}, {"thuong_hieu": "ROBOROCK", "model": "MÁY HÚT BỤI CẦM TAY", "R": 3950000, "Y": 0}, {"thuong_hieu": "ROBOROCK", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 343922000, "Y": 0}, {"thuong_hieu": "ROBOROCK", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1970463000, "Y": 0}, {"thuong_hieu": "ROIDMI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 125777000, "Y": 0}, {"thuong_hieu": "SAMSUNG", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 4431293835}, {"thuong_hieu": "SAMSUNG", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 377843978}, {"thuong_hieu": "SAMSUNG", "model": "MÁY LỌC KHÔNG KHÍ", "R": 43644000, "Y": 2766678693}, {"thuong_hieu": "SAMSUNG", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1359148072}, {"thuong_hieu": "SENKO", "model": "QUẠT", "R": 0, "Y": 16650926248}, {"thuong_hieu": "SHARP", "model": "MÁY LỌC KHÔNG KHÍ", "R": 90162000, "Y": 3376920643}, {"thuong_hieu": "SHARP", "model": "QUẠT", "R": 7149000, "Y": 796080335}, {"thuong_hieu": "SHIMONO", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 21769987}, {"thuong_hieu": "SHIMONO", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 105917989}, {"thuong_hieu": "SMARTMI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 61339000, "Y": 0}, {"thuong_hieu": "SUNHOUSE", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 5589999}, {"thuong_hieu": "SUNHOUSE", "model": "QUẠT", "R": 16182000, "Y": 12498012620}, {"thuong_hieu": "TEFAL", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 1089999}, {"thuong_hieu": "TEFAL", "model": "QUẠT", "R": 20316000, "Y": 1864938872}, {"thuong_hieu": "TINECO", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 118159000, "Y": 67509996}, {"thuong_hieu": "TOSHIBA", "model": "QUẠT", "R": 0, "Y": 23428740658}, {"thuong_hieu": "XIAOMI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 4062000, "Y": 371789388}, {"thuong_hieu": "XIAOMI", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 0, "Y": 5407994}, {"thuong_hieu": "XIAOMI", "model": "MÁY LỌC KHÔNG KHÍ", "R": 2486757000, "Y": 6291583405}, {"thuong_hieu": "XIAOMI", "model": "QUẠT", "R": 331331000, "Y": 0}, {"thuong_hieu": "XIAOMI", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 1803357000, "Y": 24506842757}, {"thuong_hieu": "ZHONGMI", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 93394995}], "top_sp_model": [{"sp": "QUẠT ĐIỀU HÒA DMAX RPD-90 (IMEI)", "model": "QUẠT", "R": 0, "Y": 14646843791}, {"sp": "QUẠT ĐIỀU HÒA AVA RPD-80 (IMEI)", "model": "QUẠT", "R": 0, "Y": 13281338263}, {"sp": "QUẠT ĐỨNG MIDEA FS40-10NAVN(K) (IMEI)", "model": "QUẠT", "R": 0, "Y": 11391159941}, {"sp": "MÁY LỌC KHÔNG KHÍ LG PURICARE AS60GHWG0 (IMEI)", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 11376320744}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20+(IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 9623700215}, {"sp": "QUẠT ĐIỀU HÒA SUNHOUSE SHD7775 (IMEI)", "model": "QUẠT", "R": 0, "Y": 8533698219}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSA20(H)VN (IMEI)", "model": "QUẠT", "R": 0, "Y": 8502154226}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20 MAX ĐEN (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 7214907914}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSA10(W)VN TRẮNG (IMEI)", "model": "QUẠT", "R": 0, "Y": 6871837923}, {"sp": "QUẠT LỬNG ASIA VY628890 ĐEN (IMEI)", "model": "QUẠT", "R": 0, "Y": 6365081400}, {"sp": "ROBOT HÚT BỤI LAU NHÀ ECOVACS N30 PRO OMNI (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 6280806367}, {"sp": "QUẠT ĐIỀU HÒA DELITES RPD-30 (IMEI)", "model": "QUẠT", "R": 0, "Y": 4381933727}, {"sp": "QUẠT ĐỨNG ASIA VY639990 XÁM (IMEI)", "model": "QUẠT", "R": 0, "Y": 3842739979}, {"sp": "MÁY LỌC KHÔNG KHÍ XIAOMI SMART AIR PURIFIER 4 LITE EU (BHR5274GL) (IMEI)", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 3728631682}, {"sp": "QUẠT LỬNG SENKO L1638 (IMEI)", "model": "QUẠT", "R": 0, "Y": 3661985473}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSD10(W)VN (IMEI)", "model": "QUẠT", "R": 0, "Y": 3005915986}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20 PRO TRẮNG (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 2748848942}, {"sp": "QUẠT SÀN ASIA VY636790 XÁM (IMEI)", "model": "QUẠT", "R": 0, "Y": 2640729114}, {"sp": "QUẠT ĐỨNG MITSUBISHI LV16-RB SF-GY XÁM NHẠT (IMEI)", "model": "QUẠT", "R": 0, "Y": 2635447678}, {"sp": "QUẠT SẠC SUNHOUSE SHD7223 (IMEI)", "model": "QUẠT", "R": 0, "Y": 2598649157}, {"sp": "QUẠT ĐỨNG MIDEA FS40-24EVN(K) (IMEI)", "model": "QUẠT", "R": 0, "Y": 2596010417}, {"sp": "QUẠT ĐỨNG SENKO DTS1609 (IMEI)", "model": "QUẠT", "R": 0, "Y": 2578975912}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSA10(H)VN XÁM (IMEI)", "model": "QUẠT", "R": 0, "Y": 2411351673}, {"sp": "QUẠT ĐỨNG SENKO DH1600 (IMEI)", "model": "QUẠT", "R": 0, "Y": 2336209995}, {"sp": "MÁY LỌC KHÔNG KHÍ XIAOMI SMART AIR PURIFIER 4 COMPACT EU (BHR5860EU) (IMEI)", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 2184494714}, {"sp": "QUẠT SẠC AC ARF03D123 30W (IMEI)", "model": "QUẠT", "R": 0, "Y": 1984755586}, {"sp": "QUẠT ĐỨNG ASIA VY539790 XÁM (IMEI)", "model": "QUẠT", "R": 0, "Y": 1859424949}, {"sp": "QUẠT SÀN ASIA VY616990 - 55W ĐEN (IMEI)", "model": "QUẠT", "R": 0, "Y": 1854616968}, {"sp": "QUẠT BÀN SENKO B1213 (IMEI)", "model": "QUẠT", "R": 0, "Y": 1814166438}, {"sp": "QUẠT ĐỨNG TEFAL VH689690 - TRẮNG (IMEI)", "model": "QUẠT", "R": 0, "Y": 1801954221}, {"sp": "MÁY HÚT BỤI SAMSUNG VCC8835V37/XSV (IMEI)", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1702960732}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI VACUUM E10 (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1640828161}, {"sp": "QUẠT ĐỨNG MIDEA MFS400M0BPW (IMEI)", "model": "QUẠT", "R": 0, "Y": 1610428112}, {"sp": "MÁY LỌC KHÔNG KHÍ LG PURICARE 360 ALPHA DOUBLE AS10GDBY0.ABAE (IMEI)", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 1588254968}, {"sp": "QUẠT LỬNG ASIA VY538990 ĐEN (IMEI)", "model": "QUẠT", "R": 0, "Y": 1555877888}, {"sp": "QUẠT LỬNG SENKO LTS1636 (IMEI)", "model": "QUẠT", "R": 0, "Y": 1531628881}, {"sp": "MÁY HÚT BỤI SAMSUNG VC18M21M0VN/SV-N (IMEI)", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1493469347}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI S20 TRẮNG (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1435790835}, {"sp": "QUẠT ĐỨNG TOSHIBA F-LSD30(W)VN (IMEI)", "model": "QUẠT", "R": 0, "Y": 1325119748}, {"sp": "ROBOT HÚT BỤI LAU NHÀ DREAME X30 ULTRA (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1278660469}, {"sp": "ROBOT HÚT BỤI LAU NHÀ XIAOMI X20 (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1263956933}, {"sp": "MÁY LỌC KHÔNG KHÍ SAMSUNG AX34R3020WW/SV", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 1259353828}, {"sp": "ROBOT HÚT BỤI LAU NHÀ DREAME X50 ULTRA (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1223331971}, {"sp": "QUẠT HỘP SENKO BD1012 (IMEI)", "model": "QUẠT", "R": 0, "Y": 1199373336}, {"sp": "MÁY HÚT BỤI MIDEA MVC-SC861B (IMEI)", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1184920063}, {"sp": "MÁY HÚT BỤI SAMSUNG VCC8836V36/XSV (IMEI)", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 1167860773}, {"sp": "QUẠT BÀN SENKO B1612 (IMEI)", "model": "QUẠT", "R": 0, "Y": 1140796417}, {"sp": "ROBOT HÚT BỤI LAU NHÀ ECOVACS DEEBOT T50 PRO OMINI ĐEN (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1123104962}, {"sp": "ROBOT HÚT BỤI SAMSUNG VR05R5050WK/SV (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1087892078}, {"sp": "MÁY LỌC KHÔNG KHÍ LG PURICARE AERO BOOSTER AS55GGSY0 (IMEI)", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 1076449979}, {"sp": "ROBOT HÚT BỤI LAU NHÀ ECOVACS DEEBOT T50 OMNI TRẮNG (IMEI)", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 0, "Y": 1057740981}, {"sp": "MÁY LỌC KHÔNG KHÍ SAMSUNG AX32BG3100GBSV", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 993280917}, {"sp": "QUẠT SẠC SUNHOUSE SHD7115 (IMEI)", "model": "QUẠT", "R": 0, "Y": 955005818}, {"sp": "MÁY LỌC KHÔNG KHÍ SHARP FP-J30E-A (IMEI)", "model": "MÁY LỌC KHÔNG KHÍ", "R": 0, "Y": 933433413}, {"sp": "MÁY HÚT BỤI DEERMA DX118C PRO (IMEI)", "model": "MÁY HÚT BỤI CẦM TAY", "R": 0, "Y": 891185590}, {"sp": "QUẠT ĐIỀU HÒA KHÔNG KHÍ RAPIDO 9000D (IMEI)", "model": "QUẠT", "R": 0, "Y": 889740761}, {"sp": "QUẠT ĐỨNG MITSUBISHI LV16S-RA CY-RD ĐỎ (IMEI)", "model": "QUẠT", "R": 0, "Y": 883242795}, {"sp": "QUẠT ĐỨNG TOSHIBA F-ASB50VN(W) (IMEI)", "model": "QUẠT", "R": 0, "Y": 867564739}, {"sp": "QUẠT ĐỨNG ĐỐI LƯU MIDEA MFS070R0APBH (IMEI)", "model": "QUẠT", "R": 0, "Y": 810475626}, {"sp": "QUẠT HỘP SENKO BD230 (IMEI)", "model": "QUẠT", "R": 0, "Y": 804806224}], "by_mien_model": [{"mien": "Miền Bắc", "model": "MÁY HÚT BỤI CẦM TAY", "R": 156234000, "Y": 5630927071}, {"mien": "Miền Bắc", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 361187000, "Y": 844434912}, {"mien": "Miền Bắc", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 80759000, "Y": 114456939}, {"mien": "Miền Bắc", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1654785001, "Y": 14188778182}, {"mien": "Miền Bắc", "model": "QUẠT", "R": 447281000, "Y": 50971593922}, {"mien": "Miền Bắc", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 3188271000, "Y": 11356594912}, {"mien": "Miền Nam", "model": "MÁY HÚT BỤI CẦM TAY", "R": 246052000, "Y": 8664153201}, {"mien": "Miền Nam", "model": "MÁY HÚT BỤI LAU NHÀ - CẦM TAY", "R": 484421000, "Y": 1506568734}, {"mien": "Miền Nam", "model": "MÁY HÚT BỤI ĐỆM GIƯỜNG", "R": 118228000, "Y": 220874693}, {"mien": "Miền Nam", "model": "MÁY LỌC KHÔNG KHÍ", "R": 1941624000, "Y": 18426341489}, {"mien": "Miền Nam", "model": "QUẠT", "R": 669729000, "Y": 86392499791}, {"mien": "Miền Nam", "model": "ROBOT HÚT BỤI + LAU NHÀ", "R": 4838978000, "Y": 30899871422}], "by_month_tinh": [{"nam_thang": "2025-04", "tinh": "AN GIANG", "R": 65981000, "Y": 2958585967}, {"nam_thang": "2025-04", "tinh": "BÀ RỊA - VŨNG TÀU", "R": 71008000, "Y": 3039137148}, {"nam_thang": "2025-04", "tinh": "BÌNH DƯƠNG", "R": 290431000, "Y": 5305016234}, {"nam_thang": "2025-04", "tinh": "BÌNH PHƯỚC", "R": 24929000, "Y": 2310432809}, {"nam_thang": "2025-04", "tinh": "BÌNH THUẬN", "R": 27619000, "Y": 1817527999}, {"nam_thang": "2025-04", "tinh": "BÌNH ĐỊNH", "R": 23782000, "Y": 1428442313}, {"nam_thang": "2025-04", "tinh": "BẠC LIÊU", "R": 0, "Y": 836002557}, {"nam_thang": "2025-04", "tinh": "BẮC GIANG", "R": 6277000, "Y": 1222293582}, {"nam_thang": "2025-04", "tinh": "BẮC KẠN", "R": 0, "Y": 177115897}, {"nam_thang": "2025-04", "tinh": "BẮC NINH", "R": 35848000, "Y": 1746839229}, {"nam_thang": "2025-04", "tinh": "BẾN TRE", "R": 10401000, "Y": 1658107073}, {"nam_thang": "2025-04", "tinh": "CAO BẰNG", "R": 0, "Y": 283342540}, {"nam_thang": "2025-04", "tinh": "CÀ MAU", "R": 15019000, "Y": 1383435364}, {"nam_thang": "2025-04", "tinh": "CẦN THƠ", "R": 107242000, "Y": 2292858896}, {"nam_thang": "2025-04", "tinh": "GIA LAI", "R": 5391000, "Y": 2803392630}, {"nam_thang": "2025-04", "tinh": "HÀ GIANG", "R": 0, "Y": 282834222}, {"nam_thang": "2025-04", "tinh": "HÀ NAM", "R": 0, "Y": 879462883}, {"nam_thang": "2025-04", "tinh": "HÀ NỘI", "R": 3004777000, "Y": 14957449658}, {"nam_thang": "2025-04", "tinh": "HÀ TĨNH", "R": 2479000, "Y": 1791414443}, {"nam_thang": "2025-04", "tinh": "HÒA BÌNH", "R": 0, "Y": 436688341}, {"nam_thang": "2025-04", "tinh": "HƯNG YÊN", "R": 0, "Y": 1230376624}, {"nam_thang": "2025-04", "tinh": "HẢI DƯƠNG", "R": 46058000, "Y": 1349497295}, {"nam_thang": "2025-04", "tinh": "HẢI PHÒNG", "R": 175280000, "Y": 2351797257}, {"nam_thang": "2025-04", "tinh": "HẬU GIANG", "R": 0, "Y": 1084326823}, {"nam_thang": "2025-04", "tinh": "HỒ CHÍ MINH", "R": 3791455000, "Y": 22771120233}, {"nam_thang": "2025-04", "tinh": "KHÁNH HÒA", "R": 196816000, "Y": 2067003848}, {"nam_thang": "2025-04", "tinh": "KIÊN GIANG", "R": 49153000, "Y": 2476215241}, {"nam_thang": "2025-04", "tinh": "KON TUM", "R": 0, "Y": 662587467}, {"nam_thang": "2025-04", "tinh": "LAI CHÂU", "R": 0, "Y": 252563626}, {"nam_thang": "2025-04", "tinh": "LONG AN", "R": 73614000, "Y": 4331067991}, {"nam_thang": "2025-04", "tinh": "LÀO CAI", "R": 0, "Y": 381478045}, {"nam_thang": "2025-04", "tinh": "LÂM ĐỒNG", "R": 141385000, "Y": 3613394082}, {"nam_thang": "2025-04", "tinh": "LẠNG SƠN", "R": 1980000, "Y": 538960280}, {"nam_thang": "2025-04", "tinh": "NAM ĐỊNH", "R": 26720000, "Y": 1116271051}, {"nam_thang": "2025-04", "tinh": "NGHỆ AN", "R": 5798000, "Y": 2559148700}, {"nam_thang": "2025-04", "tinh": "NINH BÌNH", "R": 0, "Y": 1101148515}, {"nam_thang": "2025-04", "tinh": "NINH THUẬN", "R": 14913000, "Y": 1000907829}, {"nam_thang": "2025-04", "tinh": "PHÚ THỌ", "R": 6580000, "Y": 1159894410}, {"nam_thang": "2025-04", "tinh": "PHÚ YÊN", "R": 0, "Y": 719895787}, {"nam_thang": "2025-04", "tinh": "QUẢNG BÌNH", "R": 24980000, "Y": 1313898553}, {"nam_thang": "2025-04", "tinh": "QUẢNG NAM", "R": 0, "Y": 1916619324}, {"nam_thang": "2025-04", "tinh": "QUẢNG NGÃI", "R": 1990000, "Y": 909278262}, {"nam_thang": "2025-04", "tinh": "QUẢNG NINH", "R": 47586000, "Y": 1340306172}, {"nam_thang": "2025-04", "tinh": "QUẢNG TRỊ", "R": 0, "Y": 995862389}, {"nam_thang": "2025-04", "tinh": "SÓC TRĂNG", "R": 9533000, "Y": 1574561197}, {"nam_thang": "2025-04", "tinh": "SƠN LA", "R": 0, "Y": 329494955}, {"nam_thang": "2025-04", "tinh": "THANH HÓA", "R": 17596000, "Y": 2571441933}, {"nam_thang": "2025-04", "tinh": "THÁI BÌNH", "R": 5530000, "Y": 1370911379}, {"nam_thang": "2025-04", "tinh": "THÁI NGUYÊN", "R": 74427000, "Y": 818764095}, {"nam_thang": "2025-04", "tinh": "THỪA THIÊN - HUẾ", "R": 26890000, "Y": 1758307274}, {"nam_thang": "2025-04", "tinh": "TIỀN GIANG", "R": 7065000, "Y": 2829329287}, {"nam_thang": "2025-04", "tinh": "TRÀ VINH", "R": 23510000, "Y": 937367763}, {"nam_thang": "2025-04", "tinh": "TUYÊN QUANG", "R": 0, "Y": 436176247}, {"nam_thang": "2025-04", "tinh": "TÂY NINH", "R": 32390000, "Y": 2697760951}, {"nam_thang": "2025-04", "tinh": "VĨNH LONG", "R": 26219000, "Y": 1500352522}, {"nam_thang": "2025-04", "tinh": "VĨNH PHÚC", "R": 36078000, "Y": 1466658956}, {"nam_thang": "2025-04", "tinh": "YÊN BÁI", "R": 0, "Y": 402235575}, {"nam_thang": "2025-04", "tinh": "ĐIỆN BIÊN", "R": 0, "Y": 338213383}, {"nam_thang": "2025-04", "tinh": "ĐÀ NẴNG", "R": 247874000, "Y": 2915000672}, {"nam_thang": "2025-04", "tinh": "ĐẮK LẮK", "R": 36610000, "Y": 3772153529}, {"nam_thang": "2025-04", "tinh": "ĐẮK NÔNG", "R": 0, "Y": 1406939572}, {"nam_thang": "2025-04", "tinh": "ĐỒNG NAI", "R": 175771000, "Y": 6207458367}, {"nam_thang": "2025-04", "tinh": "ĐỒNG THÁP", "R": 8431000, "Y": 2263548941}, {"nam_thang": "2025-05", "tinh": "AN GIANG", "R": 42719000, "Y": 1957698274}, {"nam_thang": "2025-05", "tinh": "BÀ RỊA - VŨNG TÀU", "R": 17029000, "Y": 1970939592}, {"nam_thang": "2025-05", "tinh": "BÌNH DƯƠNG", "R": 104610000, "Y": 3569471799}, {"nam_thang": "2025-05", "tinh": "BÌNH PHƯỚC", "R": 0, "Y": 1227329205}, {"nam_thang": "2025-05", "tinh": "BÌNH THUẬN", "R": 11430000, "Y": 1183042742}, {"nam_thang": "2025-05", "tinh": "BÌNH ĐỊNH", "R": 28401000, "Y": 1107411031}, {"nam_thang": "2025-05", "tinh": "BẠC LIÊU", "R": 0, "Y": 397652127}, {"nam_thang": "2025-05", "tinh": "BẮC GIANG", "R": 11386000, "Y": 894691854}, {"nam_thang": "2025-05", "tinh": "BẮC KẠN", "R": 0, "Y": 115905070}, {"nam_thang": "2025-05", "tinh": "BẮC NINH", "R": 8797000, "Y": 1518316990}, {"nam_thang": "2025-05", "tinh": "BẾN TRE", "R": 25980000, "Y": 1153906149}, {"nam_thang": "2025-05", "tinh": "CAO BẰNG", "R": 0, "Y": 213372604}, {"nam_thang": "2025-05", "tinh": "CÀ MAU", "R": 26351000, "Y": 858813402}, {"nam_thang": "2025-05", "tinh": "CẦN THƠ", "R": 48205000, "Y": 1317612487}, {"nam_thang": "2025-05", "tinh": "GIA LAI", "R": 32686000, "Y": 1569533328}, {"nam_thang": "2025-05", "tinh": "HÀ GIANG", "R": 0, "Y": 116695808}, {"nam_thang": "2025-05", "tinh": "HÀ NAM", "R": 0, "Y": 567534605}, {"nam_thang": "2025-05", "tinh": "HÀ NỘI", "R": 1790281001, "Y": 9293188045}, {"nam_thang": "2025-05", "tinh": "HÀ TĨNH", "R": 649000, "Y": 1100475750}, {"nam_thang": "2025-05", "tinh": "HÒA BÌNH", "R": 0, "Y": 354814071}, {"nam_thang": "2025-05", "tinh": "HƯNG YÊN", "R": 0, "Y": 900651132}, {"nam_thang": "2025-05", "tinh": "HẢI DƯƠNG", "R": 17486000, "Y": 929895318}, {"nam_thang": "2025-05", "tinh": "HẢI PHÒNG", "R": 41932000, "Y": 1793014400}, {"nam_thang": "2025-05", "tinh": "HẬU GIANG", "R": 0, "Y": 717278533}, {"nam_thang": "2025-05", "tinh": "HỒ CHÍ MINH", "R": 2345695000, "Y": 13800070849}, {"nam_thang": "2025-05", "tinh": "KHÁNH HÒA", "R": 78394000, "Y": 1401699838}, {"nam_thang": "2025-05", "tinh": "KIÊN GIANG", "R": 17890000, "Y": 1460184513}, {"nam_thang": "2025-05", "tinh": "KON TUM", "R": 0, "Y": 422335851}, {"nam_thang": "2025-05", "tinh": "LAI CHÂU", "R": 0, "Y": 119304581}, {"nam_thang": "2025-05", "tinh": "LONG AN", "R": 32860000, "Y": 2571441695}, {"nam_thang": "2025-05", "tinh": "LÀO CAI", "R": 0, "Y": 228204314}, {"nam_thang": "2025-05", "tinh": "LÂM ĐỒNG", "R": 101529000, "Y": 2175492775}, {"nam_thang": "2025-05", "tinh": "LẠNG SƠN", "R": 0, "Y": 328425817}, {"nam_thang": "2025-05", "tinh": "NAM ĐỊNH", "R": 3990000, "Y": 695057533}, {"nam_thang": "2025-05", "tinh": "NGHỆ AN", "R": 16716000, "Y": 1608881094}, {"nam_thang": "2025-05", "tinh": "NINH BÌNH", "R": 0, "Y": 701978567}, {"nam_thang": "2025-05", "tinh": "NINH THUẬN", "R": 2690000, "Y": 862874661}, {"nam_thang": "2025-05", "tinh": "PHÚ THỌ", "R": 0, "Y": 766446142}, {"nam_thang": "2025-05", "tinh": "PHÚ YÊN", "R": 0, "Y": 649782959}, {"nam_thang": "2025-05", "tinh": "QUẢNG BÌNH", "R": 5525000, "Y": 853604570}, {"nam_thang": "2025-05", "tinh": "QUẢNG NAM", "R": 0, "Y": 1182072360}, {"nam_thang": "2025-05", "tinh": "QUẢNG NGÃI", "R": 6770000, "Y": 793285761}, {"nam_thang": "2025-05", "tinh": "QUẢNG NINH", "R": 0, "Y": 958446585}, {"nam_thang": "2025-05", "tinh": "QUẢNG TRỊ", "R": 0, "Y": 462466518}, {"nam_thang": "2025-05", "tinh": "SÓC TRĂNG", "R": 4880000, "Y": 834078481}, {"nam_thang": "2025-05", "tinh": "SƠN LA", "R": 0, "Y": 224280897}, {"nam_thang": "2025-05", "tinh": "THANH HÓA", "R": 7938000, "Y": 1537034172}, {"nam_thang": "2025-05", "tinh": "THÁI BÌNH", "R": 3539000, "Y": 968878589}, {"nam_thang": "2025-05", "tinh": "THÁI NGUYÊN", "R": 4454000, "Y": 709122416}, {"nam_thang": "2025-05", "tinh": "THỪA THIÊN - HUẾ", "R": 3490000, "Y": 1118635381}, {"nam_thang": "2025-05", "tinh": "TIỀN GIANG", "R": 2330000, "Y": 1575406430}, {"nam_thang": "2025-05", "tinh": "TRÀ VINH", "R": 1970000, "Y": 565563901}, {"nam_thang": "2025-05", "tinh": "TUYÊN QUANG", "R": 0, "Y": 268462032}, {"nam_thang": "2025-05", "tinh": "TÂY NINH", "R": 10017000, "Y": 1540838609}, {"nam_thang": "2025-05", "tinh": "VĨNH LONG", "R": 26237000, "Y": 895018476}, {"nam_thang": "2025-05", "tinh": "VĨNH PHÚC", "R": 13598000, "Y": 1008921243}, {"nam_thang": "2025-05", "tinh": "YÊN BÁI", "R": 0, "Y": 289201081}, {"nam_thang": "2025-05", "tinh": "ĐIỆN BIÊN", "R": 0, "Y": 321165755}, {"nam_thang": "2025-05", "tinh": "ĐÀ NẴNG", "R": 165978000, "Y": 2266930847}, {"nam_thang": "2025-05", "tinh": "ĐẮK LẮK", "R": 0, "Y": 1706755417}, {"nam_thang": "2025-05", "tinh": "ĐẮK NÔNG", "R": 0, "Y": 788037030}, {"nam_thang": "2025-05", "tinh": "ĐỒNG NAI", "R": 95051000, "Y": 3937465494}, {"nam_thang": "2025-05", "tinh": "ĐỒNG THÁP", "R": 4650000, "Y": 1339321483}], "by_month_brand": [{"nam_thang": "2025-04", "thuong_hieu": "AC", "R": 0, "Y": 2048307838}, {"nam_thang": "2025-04", "thuong_hieu": "ANKER", "R": 0, "Y": 5788997}, {"nam_thang": "2025-04", "thuong_hieu": "AQUA", "R": 93773000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "ASIA", "R": 0, "Y": 11230854616}, {"nam_thang": "2025-04", "thuong_hieu": "AVA", "R": 0, "Y": 8786473036}, {"nam_thang": "2025-04", "thuong_hieu": "AVAN", "R": 0, "Y": 261954909}, {"nam_thang": "2025-04", "thuong_hieu": "BEAR", "R": 0, "Y": 107994870}, {"nam_thang": "2025-04", "thuong_hieu": "BEKO", "R": 0, "Y": 24649988}, {"nam_thang": "2025-04", "thuong_hieu": "BENNY", "R": 0, "Y": 15935492}, {"nam_thang": "2025-04", "thuong_hieu": "BLUESTONE", "R": 0, "Y": 11010996}, {"nam_thang": "2025-04", "thuong_hieu": "CLARI", "R": 0, "Y": 4623999}, {"nam_thang": "2025-04", "thuong_hieu": "COMFEE", "R": 0, "Y": 194837453}, {"nam_thang": "2025-04", "thuong_hieu": "CUCKOO", "R": 0, "Y": 63386461}, {"nam_thang": "2025-04", "thuong_hieu": "DAIKIN", "R": 0, "Y": 720835131}, {"nam_thang": "2025-04", "thuong_hieu": "DEERMA", "R": 178712000, "Y": 1296053869}, {"nam_thang": "2025-04", "thuong_hieu": "DELITES", "R": 0, "Y": 3210708389}, {"nam_thang": "2025-04", "thuong_hieu": "DMAX", "R": 0, "Y": 9119388423}, {"nam_thang": "2025-04", "thuong_hieu": "DREAME", "R": 1355060000, "Y": 3812893351}, {"nam_thang": "2025-04", "thuong_hieu": "DYSON", "R": 12490000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "ECOVACS", "R": 1662017000, "Y": 6298998346}, {"nam_thang": "2025-04", "thuong_hieu": "ELECTROLUX", "R": 0, "Y": 2165063591}, {"nam_thang": "2025-04", "thuong_hieu": "FERROLI", "R": 0, "Y": 29304000}, {"nam_thang": "2025-04", "thuong_hieu": "FUJIHOME", "R": 259151000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "GAABOR", "R": 13051000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "GREE", "R": 0, "Y": 48648487}, {"nam_thang": "2025-04", "thuong_hieu": "HAWONKOO", "R": 0, "Y": 704999}, {"nam_thang": "2025-04", "thuong_hieu": "HITACHI", "R": 0, "Y": 1493324695}, {"nam_thang": "2025-04", "thuong_hieu": "HOMMY", "R": 0, "Y": 21656994}, {"nam_thang": "2025-04", "thuong_hieu": "KANGAROO", "R": 0, "Y": 875503059}, {"nam_thang": "2025-04", "thuong_hieu": "KDK", "R": 0, "Y": 157259980}, {"nam_thang": "2025-04", "thuong_hieu": "LEVOIT", "R": 298722000, "Y": 557768840}, {"nam_thang": "2025-04", "thuong_hieu": "LG", "R": 213307000, "Y": 9763362974}, {"nam_thang": "2025-04", "thuong_hieu": "LIFAN", "R": 0, "Y": 254835310}, {"nam_thang": "2025-04", "thuong_hieu": "LUMIAS", "R": 146504000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "LYDSTO", "R": 0, "Y": 102999978}, {"nam_thang": "2025-04", "thuong_hieu": "MIDEA", "R": 0, "Y": 10442630299}, {"nam_thang": "2025-04", "thuong_hieu": "MITSUBISHI ELECTRIC", "R": 0, "Y": 2441290518}, {"nam_thang": "2025-04", "thuong_hieu": "MOVA", "R": 22386000, "Y": 149459974}, {"nam_thang": "2025-04", "thuong_hieu": "PANASONIC", "R": 0, "Y": 516719920}, {"nam_thang": "2025-04", "thuong_hieu": "PHILIPS", "R": 53855000, "Y": 1529406430}, {"nam_thang": "2025-04", "thuong_hieu": "PUWA", "R": 0, "Y": 14203995}, {"nam_thang": "2025-04", "thuong_hieu": "QUÀ TẶNG", "R": 3063000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "RAPIDO", "R": 0, "Y": 1404226388}, {"nam_thang": "2025-04", "thuong_hieu": "ROBOROCK", "R": 1378275000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "ROIDMI", "R": 71856000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "SAMSUNG", "R": 29302000, "Y": 5853434664}, {"nam_thang": "2025-04", "thuong_hieu": "SENKO", "R": 0, "Y": 9517541794}, {"nam_thang": "2025-04", "thuong_hieu": "SHARP", "R": 65664000, "Y": 2740957494}, {"nam_thang": "2025-04", "thuong_hieu": "SHIMONO", "R": 0, "Y": 91126984}, {"nam_thang": "2025-04", "thuong_hieu": "SMARTMI", "R": 36672000, "Y": 0}, {"nam_thang": "2025-04", "thuong_hieu": "SUNHOUSE", "R": 12942000, "Y": 7585678387}, {"nam_thang": "2025-04", "thuong_hieu": "TEFAL", "R": 11289000, "Y": 1137785323}, {"nam_thang": "2025-04", "thuong_hieu": "TINECO", "R": 80044000, "Y": 13899999}, {"nam_thang": "2025-04", "thuong_hieu": "TOSHIBA", "R": 0, "Y": 14835638612}, {"nam_thang": "2025-04", "thuong_hieu": "XIAOMI", "R": 3025281000, "Y": 19435285345}, {"nam_thang": "2025-04", "thuong_hieu": "ZHONGMI", "R": 0, "Y": 56260999}, {"nam_thang": "2025-05", "thuong_hieu": "AC", "R": 0, "Y": 1447021549}, {"nam_thang": "2025-05", "thuong_hieu": "ANKER", "R": 0, "Y": 15191997}, {"nam_thang": "2025-05", "thuong_hieu": "AQUA", "R": 58545000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "ASIA", "R": 0, "Y": 8715601384}, {"nam_thang": "2025-05", "thuong_hieu": "AVA", "R": 0, "Y": 4494865227}, {"nam_thang": "2025-05", "thuong_hieu": "AVAN", "R": 0, "Y": 221501923}, {"nam_thang": "2025-05", "thuong_hieu": "BEAR", "R": 0, "Y": 78254914}, {"nam_thang": "2025-05", "thuong_hieu": "BEKO", "R": 0, "Y": 8710995}, {"nam_thang": "2025-05", "thuong_hieu": "BENNY", "R": 0, "Y": 60500950}, {"nam_thang": "2025-05", "thuong_hieu": "BLUESTONE", "R": 0, "Y": 4799999}, {"nam_thang": "2025-05", "thuong_hieu": "CLARI", "R": 0, "Y": 1961999}, {"nam_thang": "2025-05", "thuong_hieu": "COMFEE", "R": 0, "Y": 125324889}, {"nam_thang": "2025-05", "thuong_hieu": "CUCKOO", "R": 0, "Y": 23750823}, {"nam_thang": "2025-05", "thuong_hieu": "DAIKIN", "R": 0, "Y": 381037852}, {"nam_thang": "2025-05", "thuong_hieu": "DEERMA", "R": 145080000, "Y": 815497575}, {"nam_thang": "2025-05", "thuong_hieu": "DELITES", "R": 0, "Y": 1481665159}, {"nam_thang": "2025-05", "thuong_hieu": "DMAX", "R": 0, "Y": 5532537366}, {"nam_thang": "2025-05", "thuong_hieu": "DREAME", "R": 763278000, "Y": 2851051965}, {"nam_thang": "2025-05", "thuong_hieu": "ECOVACS", "R": 946054000, "Y": 4362881857}, {"nam_thang": "2025-05", "thuong_hieu": "ELECTROLUX", "R": 3240000, "Y": 1101856807}, {"nam_thang": "2025-05", "thuong_hieu": "FERROLI", "R": 0, "Y": 15048000}, {"nam_thang": "2025-05", "thuong_hieu": "FUJIHOME", "R": 212460000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "GAABOR", "R": 7370000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "GREE", "R": 0, "Y": 11862499}, {"nam_thang": "2025-05", "thuong_hieu": "HAFELE", "R": 0, "Y": 1646999}, {"nam_thang": "2025-05", "thuong_hieu": "HITACHI", "R": 0, "Y": 765564332}, {"nam_thang": "2025-05", "thuong_hieu": "HOMMY", "R": 0, "Y": 28063993}, {"nam_thang": "2025-05", "thuong_hieu": "KANGAROO", "R": 0, "Y": 416356845}, {"nam_thang": "2025-05", "thuong_hieu": "KDK", "R": 0, "Y": 60851991}, {"nam_thang": "2025-05", "thuong_hieu": "LEVOIT", "R": 142682001, "Y": 244120954}, {"nam_thang": "2025-05", "thuong_hieu": "LG", "R": 78706000, "Y": 5512861675}, {"nam_thang": "2025-05", "thuong_hieu": "LIFAN", "R": 0, "Y": 156735558}, {"nam_thang": "2025-05", "thuong_hieu": "LUMIAS", "R": 44174000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "LYDSTO", "R": 0, "Y": 41857989}, {"nam_thang": "2025-05", "thuong_hieu": "MIDEA", "R": 0, "Y": 8138589067}, {"nam_thang": "2025-05", "thuong_hieu": "MITSUBISHI ELECTRIC", "R": 0, "Y": 1658065428}, {"nam_thang": "2025-05", "thuong_hieu": "MOVA", "R": 12105000, "Y": 65481988}, {"nam_thang": "2025-05", "thuong_hieu": "PANASONIC", "R": 0, "Y": 666543913}, {"nam_thang": "2025-05", "thuong_hieu": "PHILIPS", "R": 35194000, "Y": 821440803}, {"nam_thang": "2025-05", "thuong_hieu": "PUWA", "R": 0, "Y": 17887993}, {"nam_thang": "2025-05", "thuong_hieu": "RAPIDO", "R": 0, "Y": 665552915}, {"nam_thang": "2025-05", "thuong_hieu": "ROBOROCK", "R": 940060000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "ROIDMI", "R": 53921000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "SAMSUNG", "R": 14342000, "Y": 3081529916}, {"nam_thang": "2025-05", "thuong_hieu": "SENKO", "R": 0, "Y": 7133384453}, {"nam_thang": "2025-05", "thuong_hieu": "SHARP", "R": 31647000, "Y": 1432043485}, {"nam_thang": "2025-05", "thuong_hieu": "SHIMONO", "R": 0, "Y": 36560992}, {"nam_thang": "2025-05", "thuong_hieu": "SMARTMI", "R": 24667000, "Y": 0}, {"nam_thang": "2025-05", "thuong_hieu": "SUNHOUSE", "R": 3240000, "Y": 4917924233}, {"nam_thang": "2025-05", "thuong_hieu": "TEFAL", "R": 9027000, "Y": 728243549}, {"nam_thang": "2025-05", "thuong_hieu": "TINECO", "R": 38115000, "Y": 53609997}, {"nam_thang": "2025-05", "thuong_hieu": "TOSHIBA", "R": 0, "Y": 8593102046}, {"nam_thang": "2025-05", "thuong_hieu": "XIAOMI", "R": 1600226000, "Y": 11740338200}, {"nam_thang": "2025-05", "thuong_hieu": "ZHONGMI", "R": 0, "Y": 37133995}]};
+
+// ===== STATE =====
+let selMonths = new Set(RAW.months);
+let selModels = new Set(RAW.models);
+let selMiens  = new Set(RAW.miens);
+
+// ===== UTILS =====
+function fmt(n){ if(!n||isNaN(n))return '—'; if(n>=1e9)return (n/1e9).toFixed(1)+'B'; if(n>=1e6)return (n/1e6).toFixed(1)+'M'; return n.toLocaleString('vi-VN'); }
+function fmtFull(n){ return n?n.toLocaleString('vi-VN')+'đ':'—'; }
+function pct(a,b){ return b>0?(a/b*100).toFixed(1)+'%':'—'; }
+
+// ===== FILTER LOGIC =====
+function filterByMonth(arr, key='thang'){
+  return arr.filter(r=>selMonths.has(r[key]));
+}
+function filterByModel(arr, key='model'){
+  return arr.filter(r=>selModels.has(r[key]));
+}
+function filterByMien(arr, key='mien'){
+  return arr.filter(r=>selMiens.has(r[key]));
+}
+function sumRY(arr){ return {R:arr.reduce((s,r)=>s+(r.R||0),0), Y:arr.reduce((s,r)=>s+(r.Y||0),0)}; }
+
+function getFilteredTotals(){
+  // by_month_model has {thang, model, R, Y}
+  let rows = RAW.by_month_model
+    .filter(r=>selMonths.has(r.thang) && selModels.has(r.model));
+  // For mien filter, use mien_model
+  if(selMiens.size < RAW.miens.length){
+    // use by_mien_model filtered
+    let mienRows = RAW.by_mien_model.filter(r=>selMiens.has(r.mien)&&selModels.has(r.model));
+    // we only have totals per mien×model, use that
+    return sumRY(mienRows.filter(r=>selModels.has(r.model)));
+  }
+  return sumRY(rows);
+}
+
+function getModelData(){
+  // sum by model, filtered by month
+  let rows = RAW.by_month_model.filter(r=>selMonths.has(r.thang)&&selModels.has(r.model));
+  let map={};
+  rows.forEach(r=>{
+    if(!map[r.model])map[r.model]={model:r.model,R:0,Y:0};
+    map[r.model].R+=r.R; map[r.model].Y+=r.Y;
+  });
+  return Object.values(map).sort((a,b)=>(b.R+b.Y)-(a.R+a.Y));
+}
+
+function getMonthData(){
+  // sum by month, filtered by model
+  let rows = RAW.by_month_model.filter(r=>selModels.has(r.model));
+  let map={};
+  rows.forEach(r=>{
+    if(!map[r.thang])map[r.thang]={thang:r.thang,R:0,Y:0};
+    map[r.thang].R+=r.R; map[r.thang].Y+=r.Y;
+  });
+  return RAW.months.map(m=>map[m]||{thang:m,R:0,Y:0});
+}
+
+function getWeekData(){
+  let rows = RAW.by_week_model.filter(r=>selModels.has(r.model));
+  let map={};
+  rows.forEach(r=>{
+    if(!map[r.nam_tuan])map[r.nam_tuan]={tuan:r.nam_tuan,R:0,Y:0};
+    map[r.nam_tuan].R+=r.R; map[r.nam_tuan].Y+=r.Y;
+  });
+  return RAW.weeks.map(w=>map[w]||{tuan:w,R:0,Y:0});
+}
+
+function getBrandData(){
+  let rows = RAW.by_brand_model.filter(r=>selModels.has(r.model));
+  let map={};
+  rows.forEach(r=>{
+    if(!map[r.thuong_hieu])map[r.thuong_hieu]={brand:r.thuong_hieu,R:0,Y:0};
+    map[r.thuong_hieu].R+=r.R; map[r.thuong_hieu].Y+=r.Y;
+  });
+  return Object.values(map).sort((a,b)=>(b.R+b.Y)-(a.R+a.Y)).slice(0,20);
+}
+
+function getMienData(){
+  let rows = RAW.by_mien_model.filter(r=>selModels.has(r.model)&&selMiens.has(r.mien));
+  let map={};
+  rows.forEach(r=>{
+    if(!map[r.mien])map[r.mien]={mien:r.mien,R:0,Y:0};
+    map[r.mien].R+=r.R; map[r.mien].Y+=r.Y;
+  });
+  return Object.values(map);
+}
+
+function getTinhData(){
+  let rows = RAW.by_tinh_model.filter(r=>selModels.has(r.model)&&selMiens.has(r.mien||'all'));
+  // by_tinh_model doesn't have mien, use all since we filter by model
+  let rows2 = RAW.by_tinh_model.filter(r=>selModels.has(r.model));
+  let map={};
+  rows2.forEach(r=>{
+    if(!map[r.tinh])map[r.tinh]={tinh:r.tinh,R:0,Y:0};
+    map[r.tinh].R+=r.R; map[r.tinh].Y+=r.Y;
+  });
+  return Object.values(map).sort((a,b)=>(b.R+b.Y)-(a.R+a.Y)).slice(0,20);
+}
+
+function getSpData(){
+  let rows = RAW.top_sp_model.filter(r=>selModels.has(r.model));
+  let map={};
+  rows.forEach(r=>{
+    if(!map[r.sp])map[r.sp]={sp:r.sp,model:r.model,R:0,Y:0};
+    map[r.sp].R+=r.R; map[r.sp].Y+=r.Y;
+  });
+  return Object.values(map).sort((a,b)=>(b.R+b.Y)-(a.R+a.Y)).slice(0,30);
+}
+
+// ===== CHARTS =====
+const charts={};
+function makeChart(id, config){
+  const el=document.getElementById(id);
+  if(!el)return null;
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(el,config);
+  return charts[id];
+}
+
+const R_COLOR='#e53935', Y_COLOR='#1565c0';
+const R_ALPHA='rgba(229,57,53,.15)', Y_ALPHA='rgba(21,101,192,.15)';
+
+function renderAll(){
+  const tot = getFilteredTotals();
+  const R=tot.R, Y=tot.Y, T=R+Y;
+
+  // Update KPI
+  document.getElementById('kpi-r').textContent=fmt(R);
+  document.getElementById('kpi-r-share').textContent=`Thị phần: ${pct(R,T)}`;
+  document.getElementById('kpi-y').textContent=fmt(Y);
+  document.getElementById('kpi-y-share').textContent=`Thị phần: ${pct(Y,T)}`;
+  document.getElementById('kpi-total').textContent=fmt(T);
+  document.getElementById('kpi-gap').textContent=`Khoảng cách Y-R: ${fmt(Y-R)}`;
+  document.getElementById('sticky-total').textContent=`Tổng R+Y: ${fmt(T)}`;
+
+  // Note
+  document.getElementById('note-tongquan').innerHTML=
+    `<b>CellphoneS (R)</b>: ${fmt(R)} — thị phần <b>${pct(R,T)}</b><br>
+     <b>MWG (Y)</b>: ${fmt(Y)} — thị phần <b>${pct(Y,T)}</b><br>
+     MWG gấp <b>${T>0&&R>0?(Y/R).toFixed(1):'—'}x</b> so với CellphoneS trong phân khúc này.`;
+
+  // Donut
+  makeChart('chart-donut',{type:'doughnut',data:{labels:['CellphoneS (R)','MWG (Y)'],datasets:[{data:[R,Y],backgroundColor:[R_COLOR,Y_COLOR],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)} (${pct(ctx.raw,T)})`}}}}});
+
+  // Model share donut
+  const mdata=getModelData();
+  makeChart('chart-model-share',{type:'doughnut',data:{labels:mdata.map(r=>r.model.replace('MÁY ','').replace('ROBOT ','')),datasets:[{data:mdata.map(r=>r.R+r.Y),backgroundColor:['#6366f1','#f59e0b','#10b981','#ef4444','#3b82f6','#8b5cf6'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,cutout:'60%',plugins:{legend:{position:'right',labels:{font:{size:11}}},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)}`}}}}});
+
+  // Model bar
+  makeChart('chart-model-bar',{type:'bar',data:{labels:mdata.map(r=>r.model),datasets:[{label:'CellphoneS (R)',data:mdata.map(r=>r.R),backgroundColor:R_COLOR,borderRadius:4},{label:'MWG (Y)',data:mdata.map(r=>r.Y),backgroundColor:Y_COLOR,borderRadius:4}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{x:{stacked:false,ticks:{callback:v=>fmt(v)}}}}});
+
+  // Model table
+  renderTable('tbl-model',['Model','CellphoneS (R)','MWG (Y)','Tổng','Thị phần R','Thị phần Y'],
+    mdata.map(r=>[r.model, fmtFull(r.R), fmtFull(r.Y), fmtFull(r.R+r.Y), pct(r.R,r.R+r.Y), pct(r.Y,r.R+r.Y)]),
+    mdata.map(r=>r.R+r.Y));
+
+  // Month chart
+  const mmonth=getMonthData();
+  makeChart('chart-month',{type:'bar',data:{labels:mmonth.map(r=>r.thang),datasets:[{label:'CellphoneS (R)',data:mmonth.map(r=>r.R),backgroundColor:R_COLOR,borderRadius:4},{label:'MWG (Y)',data:mmonth.map(r=>r.Y),backgroundColor:Y_COLOR,borderRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+
+  // Week chart
+  const wdata=getWeekData();
+  makeChart('chart-week',{type:'line',data:{labels:wdata.map(r=>r.tuan),datasets:[{label:'CellphoneS (R)',data:wdata.map(r=>r.R),borderColor:R_COLOR,backgroundColor:R_ALPHA,fill:true,tension:.3,pointRadius:4},{label:'MWG (Y)',data:wdata.map(r=>r.Y),borderColor:Y_COLOR,backgroundColor:Y_ALPHA,fill:true,tension:.3,pointRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+
+  // Day chart
+  const ddata=RAW.by_day;
+  makeChart('chart-day',{type:'line',data:{labels:ddata.map(r=>r.date),datasets:[{label:'CellphoneS (R)',data:ddata.map(r=>r.R),borderColor:R_COLOR,backgroundColor:R_ALPHA,fill:true,tension:.3,pointRadius:2},{label:'MWG (Y)',data:ddata.map(r=>r.Y),borderColor:Y_COLOR,backgroundColor:Y_ALPHA,fill:true,tension:.3,pointRadius:2}]},options:{responsive:true,plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+
+  // Brand
+  const bdata=getBrandData();
+  makeChart('chart-brand',{type:'bar',data:{labels:bdata.map(r=>r.brand),datasets:[{label:'CellphoneS (R)',data:bdata.map(r=>r.R),backgroundColor:R_COLOR,borderRadius:4},{label:'MWG (Y)',data:bdata.map(r=>r.Y),backgroundColor:Y_COLOR,borderRadius:4}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{x:{ticks:{callback:v=>fmt(v)}}}}});
+  renderTable('tbl-brand',['Thương hiệu','CellphoneS (R)','MWG (Y)','Tổng','Thị phần R'],
+    bdata.map(r=>[r.brand,fmtFull(r.R),fmtFull(r.Y),fmtFull(r.R+r.Y),pct(r.R,r.R+r.Y)]),
+    bdata.map(r=>r.R+r.Y));
+
+  // Top SP
+  const spdata=getSpData();
+  renderTableSP('tbl-sp',spdata);
+
+  // Mien
+  const miendata=getMienData();
+  makeChart('chart-mien',{type:'bar',data:{labels:miendata.map(r=>r.mien),datasets:[{label:'CellphoneS (R)',data:miendata.map(r=>r.R),backgroundColor:R_COLOR,borderRadius:6},{label:'MWG (Y)',data:miendata.map(r=>r.Y),backgroundColor:Y_COLOR,borderRadius:6}]},options:{responsive:true,plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{y:{ticks:{callback:v=>fmt(v)}}}}});
+  makeChart('chart-mien-share',{type:'bar',data:{labels:miendata.map(r=>r.mien),datasets:[{label:'CellphoneS (R)',data:miendata.map(r=>+(r.R/(r.R+r.Y)*100).toFixed(1)),backgroundColor:R_COLOR,borderRadius:4},{label:'MWG (Y)',data:miendata.map(r=>+(r.Y/(r.R+r.Y)*100).toFixed(1)),backgroundColor:Y_COLOR,borderRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw}%`}}},scales:{x:{stacked:true},y:{stacked:true,max:100,ticks:{callback:v=>v+'%'}}}}});
+
+  // Tinh
+  const tinhdata=getTinhData();
+  makeChart('chart-tinh',{type:'bar',data:{labels:tinhdata.map(r=>r.tinh),datasets:[{label:'CellphoneS (R)',data:tinhdata.map(r=>r.R),backgroundColor:R_COLOR,borderRadius:3},{label:'MWG (Y)',data:tinhdata.map(r=>r.Y),backgroundColor:Y_COLOR,borderRadius:3}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{position:'top'},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${fmt(ctx.raw)}`}}},scales:{x:{ticks:{callback:v=>fmt(v)}}}}});
+  renderTable('tbl-tinh',['Tỉnh thành','CellphoneS (R)','MWG (Y)','Tổng','Thị phần R'],
+    tinhdata.map(r=>[r.tinh,fmtFull(r.R),fmtFull(r.Y),fmtFull(r.R+r.Y),pct(r.R,r.R+r.Y)]),
+    tinhdata.map(r=>r.R+r.Y));
+
+  // Shop
+  renderTableShop('tbl-shop', RAW.top_shop);
+
+  // Kenh
+  const kdata=RAW.by_kenh;
+  const ktotal=kdata.reduce((s,r)=>s+r.R,0);
+  makeChart('chart-kenh',{type:'doughnut',data:{labels:kdata.map(r=>r.kenh),datasets:[{data:kdata.map(r=>r.R),backgroundColor:['#6366f1','#f59e0b','#10b981','#ef4444','#3b82f6','#8b5cf6'],borderWidth:3,borderColor:'#fff'}]},options:{responsive:true,cutout:'55%',plugins:{legend:{position:'right'},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${fmt(ctx.raw)} (${pct(ctx.raw,ktotal)})`}}}}});
+  renderTable('tbl-kenh',['Kênh xuất','Doanh số (R)','% Tổng R'],
+    kdata.map(r=>[r.kenh,fmtFull(r.R),pct(r.R,ktotal)]),
+    kdata.map(r=>r.R));
+
+  // Sticky filter text
+  updateStickyFilter();
+}
+
+function renderTable(id, headers, rows, sortVals){
+  const tbl=document.getElementById(id);
+  if(!tbl)return;
+  const maxVal=Math.max(...(sortVals||rows.map(r=>0)));
+  tbl.innerHTML=`<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}<th>Biểu đồ</th></tr></thead><tbody>${
+    rows.map((row,i)=>`<tr>${row.map((cell,j)=>`<td>${cell}</td>`).join('')}<td><div class="bar-bg"><div class="bar-fill y" style="width:${sortVals?Math.round(sortVals[i]/maxVal*100):0}%"></div></div></td></tr>`).join('')
+  }</tbody>`;
+}
+
+function renderTableSP(id, data){
+  const tbl=document.getElementById(id);
+  if(!tbl)return;
+  const maxVal=Math.max(...data.map(r=>r.R+r.Y));
+  tbl.innerHTML=`<thead><tr><th>#</th><th>Sản phẩm</th><th>Model</th><th>CellphoneS (R)</th><th>MWG (Y)</th><th>Tổng</th><th>Biểu đồ</th></tr></thead><tbody>${
+    data.map((r,i)=>{
+      const t=r.R+r.Y;
+      const pR=t>0?Math.round(r.R/t*100):0, pY=100-pR;
+      return `<tr>
+        <td><b>${i+1}</b></td>
+        <td style="max-width:300px;word-break:break-word;font-size:12px">${r.sp}</td>
+        <td><span style="font-size:11px;color:var(--text3)">${r.model||'—'}</span></td>
+        <td class="num">${fmtFull(r.R)}</td>
+        <td class="num">${fmtFull(r.Y)}</td>
+        <td class="num"><b>${fmtFull(t)}</b></td>
+        <td style="min-width:120px"><div class="bar-bg"><div style="height:8px;border-radius:4px;overflow:hidden;display:flex"><div style="width:${pR}%;background:var(--r)"></div><div style="width:${pY}%;background:var(--y)"></div></div></div></td>
+      </tr>`;
+    }).join('')
+  }</tbody>`;
+}
+
+function renderTableShop(id, data){
+  const tbl=document.getElementById(id);
+  if(!tbl)return;
+  const maxVal=Math.max(...data.map(r=>r.Y));
+  tbl.innerHTML=`<thead><tr><th>#</th><th>Cửa hàng</th><th>MWG (Y)</th><th>Biểu đồ</th></tr></thead><tbody>${
+    data.slice(0,30).map((r,i)=>`<tr>
+      <td><b>${i+1}</b></td>
+      <td style="font-size:12px">${r.shop}</td>
+      <td class="num">${fmtFull(r.Y)}</td>
+      <td style="min-width:120px"><div class="bar-bg"><div class="bar-fill y" style="width:${Math.round(r.Y/maxVal*100)}%"></div></div></td>
+    </tr>`).join('')
+  }</tbody>`;
+}
+
+// ===== FILTER UI =====
+function buildChips(containerId, items, stateSet, allLabel){
+  const c=document.getElementById(containerId);
+  c.innerHTML='';
+  // All chip
+  const allChip=document.createElement('div');
+  allChip.className='chip all'+(stateSet.size===items.length?' active':'');
+  allChip.textContent=allLabel||'Tất cả';
+  allChip.onclick=()=>{items.forEach(i=>stateSet.add(i));buildChips(containerId,items,stateSet,allLabel);renderAll();};
+  c.appendChild(allChip);
+  items.forEach(item=>{
+    const chip=document.createElement('div');
+    chip.className='chip'+(stateSet.has(item)?' active':'');
+    chip.textContent=item;
+    chip.onclick=()=>{
+      if(stateSet.has(item)){if(stateSet.size>1)stateSet.delete(item);}
+      else stateSet.add(item);
+      buildChips(containerId,items,stateSet,allLabel);
+      renderAll();
+    };
+    c.appendChild(chip);
+  });
+}
+
+function updateStickyFilter(){
+  const parts=[];
+  if(selMonths.size<RAW.months.length)parts.push(`Tháng: ${[...selMonths].join(', ')}`);
+  if(selModels.size<RAW.models.length)parts.push(`Model: ${selModels.size} loại`);
+  if(selMiens.size<RAW.miens.length)parts.push(`Miền: ${[...selMiens].join(', ')}`);
+  const cnt=parts.length;
+  document.getElementById('filter-count').textContent=cnt>0?`(${cnt} đang áp dụng)`:'';
+  document.getElementById('sticky-filter').textContent=cnt>0?'🔍 '+parts.join(' | '):'🔍 Hiển thị toàn bộ dữ liệu';
+}
+
+function clearFilters(){
+  selMonths=new Set(RAW.months);
+  selModels=new Set(RAW.models);
+  selMiens=new Set(RAW.miens);
+  buildChips('f-month',RAW.months,selMonths);
+  buildChips('f-model',RAW.models,selModels);
+  buildChips('f-mien',RAW.miens,selMiens);
+  renderAll();
+}
+
+function toggleFilter(){
+  const body=document.getElementById('filter-body');
+  const toggle=document.getElementById('filter-toggle');
+  if(body.style.display==='none'){body.style.display='flex';toggle.textContent='▲ Thu gọn';}
+  else{body.style.display='none';toggle.textContent='▼ Mở rộng';}
+}
+
+// ===== INIT =====
+function init(){
+  // Meta
+  document.getElementById('meta-thoigian').textContent='⏱ '+RAW.meta.thoi_gian;
+  document.getElementById('meta-nganh').textContent='🗂 '+RAW.meta.nganh_hang;
+  document.getElementById('meta-capnhat').textContent='🔄 Cập nhật: '+RAW.meta.cap_nhat;
+  // Build filters
+  buildChips('f-month',RAW.months,selMonths);
+  buildChips('f-model',RAW.models,selModels);
+  buildChips('f-mien',RAW.miens,selMiens);
+  renderAll();
+}
+
+window.addEventListener('load',init);
+</script>
+</body>
+</html>
